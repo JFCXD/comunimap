@@ -26,7 +26,7 @@ class EstadisticasController extends Controller
 
         return Pdf::loadView('estadisticas.pdf', $datos)
             ->setPaper('a4', 'portrait')
-            ->stream('Estadisticas_ComuniMap_' . Carbon::now()->format('Y-m-d') . '.pdf');
+            ->stream('Estadisticas_ComuniMap_' . ($datos['periodo'] ?? 'mes') . '_' . Carbon::now()->format('Y-m-d') . '.pdf');
     }
 
     public function index(Request $request)
@@ -44,10 +44,32 @@ class EstadisticasController extends Controller
             'hasta' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:desde'],
             'categoria' => ['nullable', 'integer', 'min:1'],
             'estado' => ['nullable', 'in:Pendiente,En Proceso,Solucionado'],
+            'periodo' => ['nullable', 'in:semana,mes,anio,personalizado'],
+            'referencia' => ['nullable', 'date_format:Y-m-d'],
         ]);
 
-        $desde = $filtros['desde'] ?? null;
-        $hasta = $filtros['hasta'] ?? null;
+        // Una fecha de referencia permite consultar semanas, meses y años anteriores.
+        // Los rangos personalizados siguen disponibles para el administrador.
+        $periodo = $filtros['periodo'] ?? 'mes';
+        $referencia = $filtros['referencia'] ?? Carbon::today()->toDateString();
+        $fechaReferencia = Carbon::createFromFormat('!Y-m-d', $referencia);
+        if ($periodo === 'semana') {
+            $desde = $fechaReferencia->copy()->startOfWeek(Carbon::MONDAY)->toDateString();
+            $hasta = $fechaReferencia->copy()->endOfWeek(Carbon::SUNDAY)->toDateString();
+            $tituloPeriodo = 'Semana del '.Carbon::parse($desde)->format('d/m/Y').' al '.Carbon::parse($hasta)->format('d/m/Y');
+        } elseif ($periodo === 'mes') {
+            $desde = $fechaReferencia->copy()->startOfMonth()->toDateString();
+            $hasta = $fechaReferencia->copy()->endOfMonth()->toDateString();
+            $tituloPeriodo = 'Mes de '.$fechaReferencia->copy()->locale('es')->translatedFormat('F Y');
+        } elseif ($periodo === 'anio') {
+            $desde = $fechaReferencia->copy()->startOfYear()->toDateString();
+            $hasta = $fechaReferencia->copy()->endOfYear()->toDateString();
+            $tituloPeriodo = 'Año '.$fechaReferencia->format('Y');
+        } else {
+            $desde = $filtros['desde'] ?? null;
+            $hasta = $filtros['hasta'] ?? null;
+            $tituloPeriodo = 'Rango personalizado';
+        }
         $categoriaSeleccionada = $filtros['categoria'] ?? null;
         $estadoSeleccionado = $filtros['estado'] ?? null;
 
@@ -94,23 +116,40 @@ class EstadisticasController extends Controller
             ->orderBy('c.nombre')
             ->get();
 
-        // Vista temporal de prueba: evolución diaria del mes actual.
-        // Los filtros generales siguen aplicándose a esta consulta.
-        $inicioMes = Carbon::now()->startOfMonth();
-        $finHoy = Carbon::now()->endOfDay();
-        $conteosDiarios = (clone $consulta())
-            ->whereBetween('r.fechaCreacion', [$inicioMes->toDateTimeString(), $finHoy->toDateTimeString()])
-            ->selectRaw("DATE(r.fechaCreacion) as periodo, COUNT(*) as total")
-            ->groupBy('periodo')
-            ->orderBy('periodo')
-            ->pluck('total', 'periodo');
-
+        // Evolución coherente con el rango realmente elegido.
+        // Semana y mes: días. Año: meses. Personalizado: días hasta 31,
+        // y meses para rangos más amplios, evitando gráficos interminables.
         $evolucion = collect();
-        for ($dia = $inicioMes->copy(); $dia->lte($finHoy); $dia->addDay()) {
-            $fecha = $dia->toDateString();
+        $inicioGrafico = $desde ? Carbon::parse($desde)->startOfDay() : null;
+        $finGrafico = $hasta ? Carbon::parse($hasta)->endOfDay() : null;
+        if (!$inicioGrafico || !$finGrafico) {
+            $primeraFecha = (clone $consulta())->min('r.fechaCreacion');
+            $ultimaFecha = (clone $consulta())->max('r.fechaCreacion');
+            $inicioGrafico = Carbon::parse($primeraFecha ?: Carbon::today()->toDateString())->startOfDay();
+            $finGrafico = Carbon::parse($ultimaFecha ?: Carbon::today()->toDateString())->endOfDay();
+        }
+        if ($inicioGrafico->gt($finGrafico)) {
+            $finGrafico = $inicioGrafico->copy()->endOfDay();
+        }
+        $porMes = $periodo === 'anio' || $inicioGrafico->diffInDays($finGrafico) > 31;
+        $evolucionUnidad = $porMes ? 'mensual' : 'diaria';
+        $conteosEvolucion = (clone $consulta())
+            ->selectRaw($porMes
+                ? "DATE_FORMAT(r.fechaCreacion, '%Y-%m') as periodo, COUNT(*) as total"
+                : "DATE(r.fechaCreacion) as periodo, COUNT(*) as total")
+            ->groupBy('periodo')->orderBy('periodo')->pluck('total','periodo');
+        $cursor = $porMes ? $inicioGrafico->copy()->startOfMonth() : $inicioGrafico->copy()->startOfDay();
+        $ultimo = $porMes ? $finGrafico->copy()->startOfMonth() : $finGrafico->copy()->startOfDay();
+        // Rango personalizado excepcionalmente grande: condensar a 60 meses.
+        if ($porMes && $cursor->diffInMonths($ultimo) > 59) {
+            $cursor = $ultimo->copy()->subMonths(59);
+            $tituloPeriodo .= ' (evolución: últimos 60 meses)';
+        }
+        for (; $cursor->lte($ultimo); $porMes ? $cursor->addMonth() : $cursor->addDay()) {
+            $clave = $porMes ? $cursor->format('Y-m') : $cursor->toDateString();
             $evolucion->push([
-                'periodo' => $dia->format('d/m'),
-                'total' => (int) ($conteosDiarios[$fecha] ?? 0),
+                'periodo' => $porMes ? $cursor->format('m/Y') : $cursor->format('d/m'),
+                'total' => (int)($conteosEvolucion[$clave] ?? 0),
             ]);
         }
         $ultimoReporte = (clone $consulta())->max('r.fechaCreacion');
@@ -131,6 +170,10 @@ class EstadisticasController extends Controller
             'hasta' => $hasta,
             'categoriaSeleccionada' => $categoriaSeleccionada,
             'estadoSeleccionado' => $estadoSeleccionado,
+            'periodo' => $periodo,
+            'referencia' => $referencia,
+            'tituloPeriodo' => $tituloPeriodo,
+            'evolucionUnidad' => $evolucionUnidad,
         ]);
     }
 }
