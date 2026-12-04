@@ -56,7 +56,8 @@ tr:nth-child(even) td{background:#f6f9fc}
 </div>
 <div class="meta">
 <strong>Fecha de generación:</strong> {{ $fechaGeneracion }} &nbsp;&nbsp;
-<strong>Período:</strong> {{ $desde ?: 'Sin fecha inicial' }} al {{ $hasta ?: 'Sin fecha final' }}<br>
+<strong>Informe:</strong> {{ $tituloPeriodo }}<br>
+<strong>Fechas:</strong> {{ $desde ?: 'Sin fecha inicial' }} al {{ $hasta ?: 'Sin fecha final' }}<br>
 <strong>Categoría:</strong> {{ $categoriaSeleccionada ? (optional($categoriasDisponibles->firstWhere('idCategoria', (int)$categoriaSeleccionada))->nombre ?: 'Seleccionada') : 'Todas' }}
 &nbsp;&nbsp; <strong>Estado:</strong> {{ $estadoSeleccionado ?: 'Todos' }}
 </div>
@@ -81,8 +82,8 @@ tr:nth-child(even) td{background:#f6f9fc}
 </tbody></table>
 </div>
 <div class="panel">
-<div class="panel-title cyan">Evolución diaria de reportes (mes actual - prueba)</div>
-<p class="subtitle">Cantidad de incidencias registradas por día, respetando los filtros seleccionados.</p>
+<div class="panel-title cyan">Evolución {{ $evolucionUnidad }} de reportes</div>
+<p class="subtitle">Cantidad de incidencias agrupadas por {{ $evolucionUnidad === 'mensual' ? 'mes' : 'día' }}, según los filtros seleccionados.</p>
 @php
 $maximoDia = max(1, (int) collect($evolucion)->max('total'));
 $diasConDatos = collect($evolucion)->filter(fn($d) => (int)$d['total'] > 0)->values();
@@ -100,7 +101,7 @@ $diasConDatos = collect($evolucion)->filter(fn($d) => (int)$d['total'] > 0)->val
 <td style="border:0;padding:1px 0;font-size:6px;background:transparent">{{ $indice % 3 === 0 ? substr($dia['periodo'],0,2) : '' }}</td>
 @endforeach
 </tr></table>
-<p class="note">Total en el gráfico: {{ collect($evolucion)->sum('total') }} reportes. Eje horizontal: día del mes.</p>
+<p class="note">Total en la evolución: {{ collect($evolucion)->sum('total') }} reportes. Agrupación {{ $evolucionUnidad }}.</p>
 @endif
 </div>
 <div class="panel">
@@ -124,7 +125,7 @@ $diasConDatos = collect($evolucion)->filter(fn($d) => (int)$d['total'] > 0)->val
 </td>
 </tr></table>
 </div>
-<p class="note">* El total de usuarios corresponde a todos los usuarios registrados y no se ve afectado por los filtros. Los porcentajes se calculan a partir de los reportes seleccionados. El gráfico diario corresponde temporalmente al mes actual para realizar pruebas.</p>
+<p class="note">* El total de usuarios corresponde a todos los usuarios registrados y no se ve afectado por los filtros. Los porcentajes se calculan a partir de los reportes seleccionados. La evolución corresponde al período consultado, agrupada por día o por mes según su extensión.</p>
 <div class="footer">ComuniMap | Informe estadístico comunitario | {{ $fechaGeneracion }}</div>
 </body>
 </html>
