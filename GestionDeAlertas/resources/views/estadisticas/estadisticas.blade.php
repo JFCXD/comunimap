@@ -14,10 +14,21 @@
     </div>
     <div class="container-fluid">
         <section class="stats-filter-panel" aria-label="Filtros de estadísticas">
-            <div class="stats-section-heading"><div><h3><i class="bi bi-sliders"></i> Filtros</h3><p>Los indicadores y gráficos de reportes se actualizan al aplicar los filtros.</p></div><a class="btn stats-btn-pdf" href="{{ route('estadisticas.pdf', request()->only(['desde', 'hasta', 'categoria', 'estado'])) }}" target="_blank" rel="noopener noreferrer" title="Abrir vista previa del PDF en otra pestaña"><i class="bi bi-file-earmark-pdf"></i> Vista previa PDF</a></div>
+            <div class="stats-section-heading"><div><h3><i class="bi bi-sliders"></i> Filtros</h3><p>Los indicadores y gráficos de reportes se actualizan al aplicar los filtros.</p></div><a class="btn stats-btn-pdf" href="{{ route('estadisticas.pdf', request()->only(['desde', 'hasta', 'categoria', 'estado', 'periodo', 'referencia'])) }}" target="_blank" rel="noopener noreferrer" title="Abrir vista previa del PDF en otra pestaña"><i class="bi bi-file-earmark-pdf"></i> Vista previa PDF</a></div>
             <form method="GET" action="{{ url('/estadisticas') }}" class="stats-filter-grid">
-                <label>Desde<input class="form-control" type="date" name="desde" value="{{ $desde }}"></label>
-                <label>Hasta<input class="form-control" type="date" name="hasta" value="{{ $hasta }}"></label>
+                <label>Período
+                    <select class="form-control" name="periodo" id="cmPeriodoEstadisticas">
+                        <option value="semana" @selected($periodo === 'semana')>Por semana</option>
+                        <option value="mes" @selected($periodo === 'mes')>Por mes</option>
+                        <option value="anio" @selected($periodo === 'anio')>Por año</option>
+                        <option value="personalizado" @selected($periodo === 'personalizado')>Fechas personalizadas</option>
+                    </select>
+                </label>
+                <label id="cmFechaReferenciaLabel">Fecha de referencia
+                    <input class="form-control" type="date" name="referencia" value="{{ $referencia }}">
+                </label>
+                <label class="cm-fechas-personalizadas">Desde<input class="form-control" type="date" name="desde" value="{{ $periodo === 'personalizado' ? $desde : '' }}"></label>
+                <label class="cm-fechas-personalizadas">Hasta<input class="form-control" type="date" name="hasta" value="{{ $periodo === 'personalizado' ? $hasta : '' }}"></label>
                 <label>Categoría
                     <select class="form-control" name="categoria">
                         <option value="">Todas</option>
@@ -36,6 +47,7 @@
                 </label>
                 <div class="stats-filter-actions"><button class="btn stats-btn-primary" type="submit"><i class="bi bi-funnel"></i> Aplicar</button><a class="btn stats-btn-clear" href="{{ url('/estadisticas') }}">Limpiar</a></div>
             </form>
+            <p class="small text-muted mt-2 mb-0"><strong>Período del informe:</strong> {{ $tituloPeriodo }}. El PDF refleja estos mismos filtros y puede imprimirse desde su vista previa.</p>
             @if($errors->any())
                 <div class="alert alert-danger mt-3" role="alert">{{ $errors->first() }}</div>
             @endif
@@ -51,8 +63,8 @@
 
         <section class="stats-charts-grid">
             <article class="stats-panel stats-panel-wide">
-                <div class="stats-section-heading"><div><h3>Evolución de reportes</h3><p>Hasta los últimos 12 meses con actividad dentro del período seleccionado. (Este mes solo para hacer la prueba)</p></div><span class="stats-heading-icon"><i class="bi bi-graph-up-arrow"></i></span></div>
-                <div class="stats-chart-box"><canvas id="graficoEvolucion" aria-label="Reportes diarios del mes actual" role="img"></canvas></div>
+                <div class="stats-section-heading"><div><h3>Evolución de reportes</h3><p>Evolución {{ $evolucionUnidad }} de los reportes del período seleccionado.</p></div><span class="stats-heading-icon"><i class="bi bi-graph-up-arrow"></i></span></div>
+                <div class="stats-chart-box"><canvas id="graficoEvolucion" aria-label="Evolución {{ $evolucionUnidad }} de reportes" role="img"></canvas></div>
             </article>
             <article class="stats-panel">
                 <div class="stats-section-heading"><div><h3>Distribución por estado</h3><p>Situación de los reportes filtrados.</p></div><span class="stats-heading-icon"><i class="bi bi-pie-chart"></i></span></div>
@@ -206,6 +218,15 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
 (function () {
+    const selectorPeriodo = document.getElementById('cmPeriodoEstadisticas');
+    function actualizarFechas() {
+        if (!selectorPeriodo) return;
+        const personalizado = selectorPeriodo.value === 'personalizado';
+        document.querySelectorAll('.cm-fechas-personalizadas').forEach(el => { el.style.display = personalizado ? '' : 'none'; });
+        const referencia = document.getElementById('cmFechaReferenciaLabel');
+        if (referencia) referencia.style.display = personalizado ? 'none' : '';
+    }
+    if (selectorPeriodo) { selectorPeriodo.addEventListener('change', actualizarFechas); actualizarFechas(); }
     if (typeof Chart === 'undefined') return;
     const evolution = @json($evolucion);
     const states = [{{ $pendientes }}, {{ $enProceso }}, {{ $solucionados }}, {{ $otrosEstados }}];
