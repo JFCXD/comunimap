@@ -208,6 +208,7 @@ Route::post('/comunidad/imagen/subir', [ImagenComunidadController::class, 'subir
 
 // FASE 1: pestañas web independientes, únicamente lectura para administración.
 Route::get('/cartas', [ModulosSeguimientoController::class, 'cartas'])->name('cartas.index');
+Route::get('/cartas/colectivos/{id}/preparar', [ModulosSeguimientoController::class, 'prepararCartaColectiva'])->whereNumber('id')->name('cartas.colectiva.preparar');
 Route::get('/solucionados', [ModulosSeguimientoController::class, 'solucionados'])->name('solucionados.index');
 
 // FASE 2: archivo documental. Las acciones POST nunca alteran reportes.
