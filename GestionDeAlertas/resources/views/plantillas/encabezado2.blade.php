@@ -1,9 +1,9 @@
 <header class="topbar" data-navbarbg="skin5">
     <nav class="navbar top-navbar navbar-expand-md navbar-dark">
         <div class="navbar-header" data-logobg="skin6">
-            <a class="navbar-brand cm-brand-plate" href="/inicio" aria-label="ComuniMap, volver a Inicio">
+            <a class="navbar-brand" href="/inicio" aria-label="ComuniMap, volver a Inicio">
                 <img src="{{ secure_asset('ample/plugins/images/comunimap-logo.png') }}" alt="ComuniMap"
-                    class="cm-brand-plate-logo">
+                    style="width:190px;height:60px;max-width:100%;object-fit:contain;">
             </a>
             <a class="nav-toggler waves-effect waves-light d-block d-md-none" href="javascript:void(0)"
                 aria-label="Abrir menú">
