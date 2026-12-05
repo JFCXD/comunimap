@@ -90,7 +90,10 @@
                 <strong>{{ $grupo['titulo'] }}</strong>
                 <div class="small text-muted">{{ $grupo['categoria'] }} · {{ $grupo['direccion'] ?: 'Sin dirección' }}</div>
               </div>
-              <span class="badge bg-info text-dark">Caso colectivo</span>
+              <div class="d-flex flex-wrap gap-1">
+                <span class="badge bg-info text-dark">Caso colectivo</span>
+                <span class="badge {{ $grupo['estadoCaso'] === 'Solucionado' ? 'bg-success' : 'bg-primary' }}">{{ $grupo['estadoCaso'] }}</span>
+              </div>
             </div>
             <div class="small my-2"><i class="fa-solid fa-users me-1"></i>{{ $grupo['cantidadReportes'] }} reportes · {{ $grupo['cantidadVecinos'] }} vecinos</div>
             <div class="d-flex flex-wrap gap-2 align-items-center">
@@ -115,7 +118,7 @@
         @empty
           <div class="alert alert-light border">No hay casos colectivos activos que coincidan con la búsqueda.</div>
         @endforelse
-        <p class="small text-muted mb-3">Una carta colectiva incorpora automáticamente todos los reportes del caso. No se eligen personas manualmente.</p>
+        <p class="small text-muted mb-3">Los casos colectivos activos y los que ya cuentan con cierre documentado permanecen agrupados. Una carta incorpora todos sus reportes automáticamente.</p>
       </section>
       <section id="cmCartasIndividuales" aria-label="Cartas para reportes individuales" hidden>
       <form method="GET" action="{{ route('documentos.preparar') }}" id="cmCartasSeleccion">
