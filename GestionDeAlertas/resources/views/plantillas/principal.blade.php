@@ -16,6 +16,16 @@
         .cm-auth-panel { display:grid; grid-template-columns:minmax(270px,.85fr) minmax(360px,1fr); width:min(920px,100%); background:#fff; border-radius:22px; box-shadow:0 22px 65px rgba(19,46,88,.13); overflow:hidden; border:1px solid #e3ebf7; }
         .cm-auth-brand { background:linear-gradient(155deg,#10294b,#174579); color:#fff; padding:48px 38px; display:flex; flex-direction:column; justify-content:space-between; gap:48px; }
         .cm-auth-brand img { width:205px; max-width:100%; height:auto; max-height:90px; object-fit:contain; object-position:left center; }
+        /* Variante para fondo oscuro: solo contorno y halo, sin tarjeta. */
+        .cm-auth-brand img.cm-logo-contorno {
+            filter:
+                drop-shadow(1px 0 0 rgba(255,255,255,.96))
+                drop-shadow(-1px 0 0 rgba(255,255,255,.96))
+                drop-shadow(0 1px 0 rgba(255,255,255,.96))
+                drop-shadow(0 -1px 0 rgba(255,255,255,.96))
+                drop-shadow(0 0 4px rgba(63,221,255,.80))
+                drop-shadow(0 0 9px rgba(35,180,255,.40));
+        }
         .cm-auth-brand h1 { color:#fff; font-size:29px; font-weight:750; letter-spacing:-.5px; line-height:1.2; margin-bottom:15px; }
         .cm-auth-brand p { color:#d2e2f6; line-height:1.7; margin:0; }
         .cm-auth-brand small { color:#b7cfe9; }
@@ -63,7 +73,7 @@
         <aside class="cm-auth-brand" aria-label="ComuniMap">
             <div>
                 <a href="/login" aria-label="ComuniMap">
-                    <img src="{{ secure_asset('ample/plugins/images/comunimap-logo.png') }}" alt="ComuniMap">
+                    <img src="{{ secure_asset('ample/plugins/images/comunimap-logo.png') }}" class="cm-logo-contorno" alt="ComuniMap">
                 </a>
             </div>
             <div>
