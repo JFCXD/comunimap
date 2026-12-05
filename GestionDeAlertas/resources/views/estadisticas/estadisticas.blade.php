@@ -214,6 +214,10 @@
  .stats-filter-actions{grid-column:1/-1}
 }
 @media(max-width:480px){.stats-hero{flex-direction:column;align-items:flex-start}.stats-hero-number{border-left:0;border-top:1px solid #ffffff3d;padding:8px 0 0;text-align:left;width:100%}.stats-filter-grid{grid-template-columns:1fr}.stats-filter-actions{grid-column:auto}.stats-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Ajuste fino: los gráficos y filtros usan el mismo lenguaje de bordes del panel. */
+.stats-hero,.stats-filter-panel,.stats-panel,.stats-metric{border-radius:14px}
+.stats-filter-grid .form-control,.stats-filter-actions .btn,.stats-btn-pdf{border-radius:9px}
+.stats-heading-icon,.stats-metric-icon{border-radius:10px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
