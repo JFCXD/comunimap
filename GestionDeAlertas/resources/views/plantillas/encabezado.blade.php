@@ -146,6 +146,18 @@
         }
       }
 
+      /* Identidad ComuniMap: contorno claro sobre el PNG transparente.
+         Sin placa, fondo adicional ni cambios en la distribución del menú. */
+      #main-wrapper .topbar .navbar-brand img.cm-logo-contorno {
+        filter:
+          drop-shadow(1px 0 0 rgba(255,255,255,.94))
+          drop-shadow(-1px 0 0 rgba(255,255,255,.94))
+          drop-shadow(0 1px 0 rgba(255,255,255,.94))
+          drop-shadow(0 -1px 0 rgba(255,255,255,.94))
+          drop-shadow(0 0 3px rgba(57,211,255,.75))
+          drop-shadow(0 0 7px rgba(34,170,255,.35));
+      }
+
       /* Teléfonos: menú deslizable sin reducir el ancho de Inicio ni del mapa. */
       @media (max-width:767px) {
         #main-wrapper[data-layout="vertical"] { overflow-x:hidden; }
