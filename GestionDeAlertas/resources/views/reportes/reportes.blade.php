@@ -69,9 +69,34 @@
 
                 @endif
 
-                {{-- =========================================
-                CASOS ESPECIALES: SOLO ADMINISTRADOR
-                ========================================== --}}
+                {{-- Vista administrativa compacta: dos pestañas dentro de Reportes.
+                     Cartas y Solucionados conservan su propio menú independiente. --}}
+                @if(session('rol') == 'Administrador')
+                    @php
+                        $cmTotalColectivos = count($casosAlta) + count($casosMedia) + count($casosBaja);
+                        $cmIndividualesVisibles = collect($reportes)->filter(
+                            fn($r) => !in_array($r->estado, ['Solucionado','Resuelto'], true)
+                                && !isset($idsReportesColectivos[(int)$r->idReporte])
+                        )->count();
+                    @endphp
+                    <div class="card mb-3"><div class="card-body">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                            <div>
+                                <h5 class="mb-1">Gestión de incidencias activas</h5>
+                                <p class="small text-muted mb-0">Cada caso colectivo se muestra una sola vez. Sus reportes originales siguen disponibles en el detalle del caso.</p>
+                            </div>
+                            <div class="d-flex flex-wrap gap-2">
+                                <button type="button" class="btn btn-primary cm-vista-reporte" data-cm-vista="colectivos" aria-pressed="true">
+                                    <i class="fa-solid fa-users me-1"></i> Colectivos ({{ $cmTotalColectivos }})
+                                </button>
+                                <button type="button" class="btn btn-outline-primary cm-vista-reporte" data-cm-vista="individuales" aria-pressed="false">
+                                    <i class="fa-solid fa-user me-1"></i> Individuales ({{ $cmIndividualesVisibles }})
+                                </button>
+                            </div>
+                        </div>
+                    </div></div>
+                    <section id="cmVistaColectivos" aria-label="Casos colectivos activos">
+                @endif
                 @if(session('rol') == 'Administrador')
 
                     @php
@@ -102,6 +127,10 @@
                             ]
                         ];
                     @endphp
+
+                    @if($cmTotalColectivos === 0)
+                        <div class="card mb-3"><div class="card-body text-muted">No existen casos colectivos activos. Consulta la pestaña Individuales.</div></div>
+                    @endif
 
                     @foreach($secciones as $seccion)
 
@@ -263,7 +292,7 @@
                                                             </form>
                                                             <a href="{{ route('soluciones.preparar', ['id' => $caso['idReporte'], 'tipo' => 'grupo']) }}"
                                                                class="btn btn-outline-success btn-sm mt-2">
-                                                                <i class="fa-solid fa-camera me-1"></i> Cerrar con evidencia
+                                                                <i class="fa-solid fa-camera me-1"></i> Registrar solución
                                                             </a>
                                                         </td>
 
@@ -286,12 +315,21 @@
                     @endforeach
 
                 @endif
+                @if(session('rol') == 'Administrador')
+                    </section>
+                    <section id="cmVistaIndividuales" aria-label="Reportes individuales activos" hidden>
+                @endif
 
                 {{-- =========================================
                 LISTA GENERAL DE REPORTES
                 ========================================== --}}
                 @php
                     $reportesActivos = collect($reportes)->reject(fn($r) => in_array($r->estado, ['Solucionado', 'Resuelto']))->values();
+                    if (session('rol') === 'Administrador') {
+                        $reportesActivos = $reportesActivos->reject(
+                            fn($r) => isset($idsReportesColectivos[(int)$r->idReporte])
+                        )->values();
+                    }
                     $categoriasIndividuales = $reportesActivos->map(fn($r) => ['id' => $r->idCategoria, 'nombre' => $r->nombre])
                         ->unique('id')->sortBy('nombre')->values();
                     $filtroBuscar = mb_strtolower(trim($filtrosIndividuales['buscar'] ?? ''));
@@ -312,10 +350,14 @@
                     })->values();
                     $reportesSolucionados = collect($reportes)->filter(fn($r) => in_array($r->estado, ['Solucionado', 'Resuelto']))->values();
                 @endphp
-                @foreach ([
-                    ['titulo' => 'Reportes individuales', 'descripcion' => 'Problemas pendientes y en proceso.', 'registros' => $reportesActivosFiltrados, 'historial' => false],
-                    ['titulo' => 'Reportes solucionados', 'descripcion' => 'Historial de problemas atendidos. No aparecen en el mapa de Inicio salvo cuando consultas su ubicación.', 'registros' => $reportesSolucionados, 'historial' => true],
-                ] as $grupoReportes)
+                @foreach (session('rol') === 'Administrador'
+                    ? [
+                        ['titulo' => 'Reportes individuales', 'descripcion' => 'Casos independientes pendientes y en proceso. Los integrantes de casos colectivos se consultan en la pestaña Colectivos.', 'registros' => $reportesActivosFiltrados, 'historial' => false]
+                    ]
+                    : [
+                        ['titulo' => 'Reportes individuales', 'descripcion' => 'Problemas pendientes y en proceso.', 'registros' => $reportesActivosFiltrados, 'historial' => false],
+                        ['titulo' => 'Reportes solucionados', 'descripcion' => 'Historial de problemas atendidos.', 'registros' => $reportesSolucionados, 'historial' => true]
+                    ] as $grupoReportes)
                 <div class="card mb-4" @if(!$grupoReportes['historial']) id="reportes-individuales" @endif>
 
                     <div class="card-body">
@@ -379,25 +421,13 @@
                             </p>
                         @endif
 
-                        @if(session('rol') == 'Administrador' && !$grupoReportes['historial'])
-                            <form id="cmCartaConjunta" method="GET" action="{{ route('documentos.preparar') }}"></form>
-                            <div class="d-flex gap-2 align-items-center flex-wrap mb-3">
-                                <button class="btn btn-outline-primary btn-sm" type="submit" form="cmCartaConjunta">
-                                    <i class="fa-solid fa-file-lines me-1" aria-hidden="true"></i> Carta con reportes seleccionados
-                                </button>
-                                <small class="text-muted">Marca de 1 a 30 reportes para preparar una carta conjunta.</small>
-                            </div>
-                        @endif
-                        <div class="table-responsive">
+                                                <div class="table-responsive">
 
                             <table class="table table-hover align-middle cm-report-table">
 
                                 <thead class="table-light">
 
                                     <tr>
-                                        @if(session('rol') == 'Administrador')
-                                            <th scope="col">Seleccionar</th>
-                                        @endif
                                         <th>Título</th>
                                         <th>Categoría</th>
                                         <th>Estado</th>
@@ -413,13 +443,6 @@
                                     @forelse($grupoReportes['registros'] as $reporte)
 
                                         <tr>
-                                            @if(session('rol') == 'Administrador')
-                                                <td>
-                                                    <input class="form-check-input" type="checkbox" form="cmCartaConjunta"
-                                                           name="reportes[]" value="{{ $reporte->idReporte }}"
-                                                           aria-label="Seleccionar reporte {{ $reporte->idReporte }} para carta formal">
-                                                </td>
-                                            @endif
 
                                             {{-- TÍTULO --}}
                                             <td>
@@ -528,15 +551,7 @@
                                                     <i class="fa-solid fa-eye" aria-hidden="true"></i>
                                                 </a>
 
-                                                @if(session('rol') == 'Administrador')
 
-                                                    <a href="{{ route('documentos.preparar', ['reportes' => [$reporte->idReporte]]) }}"
-                                                        class="btn btn-warning btn-sm" title="Generar carta formal de este reporte"
-                                                        aria-label="Generar carta formal del reporte {{ $reporte->idReporte }}">
-                                                        <i class="fa-solid fa-file-lines" aria-hidden="true"></i>
-                                                    </a>
-
-                                                @endif
 
                                             </td>
 
@@ -546,7 +561,7 @@
 
                                         <tr>
 
-                                            <td colspan="{{ session('rol') == 'Administrador' ? 7 : 6 }}" class="text-center text-muted py-4">
+                                            <td colspan="6" class="text-center text-muted py-4">
                                                 {{ $grupoReportes['historial'] ? 'Todavía no hay reportes solucionados.' : ($filtrosActivos ? 'No se encontraron reportes con estos filtros.' : 'No hay reportes pendientes ni en proceso.') }}
                                             </td>
 
@@ -565,6 +580,10 @@
                 </div>
 
                 @endforeach
+
+                @if(session('rol') == 'Administrador')
+                    </section>
+                @endif
 
             </div>
 
@@ -679,6 +698,30 @@
         document.addEventListener(
             'DOMContentLoaded',
             function () {
+                const botonesVista = document.querySelectorAll('.cm-vista-reporte');
+                const vistaColectivos = document.getElementById('cmVistaColectivos');
+                const vistaIndividuales = document.getElementById('cmVistaIndividuales');
+                function seleccionarVista(vista) {
+                    if (!vistaColectivos || !vistaIndividuales) return;
+                    vistaColectivos.hidden = vista !== 'colectivos';
+                    vistaIndividuales.hidden = vista !== 'individuales';
+                    botonesVista.forEach(function(boton) {
+                        const seleccionado = boton.dataset.cmVista === vista;
+                        boton.classList.toggle('btn-primary', seleccionado);
+                        boton.classList.toggle('btn-outline-primary', !seleccionado);
+                        boton.setAttribute('aria-pressed', seleccionado ? 'true' : 'false');
+                    });
+                }
+                botonesVista.forEach(function(boton) {
+                    boton.addEventListener('click', function() {
+                        seleccionarVista(boton.dataset.cmVista);
+                        if (history.replaceState) history.replaceState(null, '', '#'+boton.dataset.cmVista);
+                    });
+                });
+                if (botonesVista.length) {
+                    seleccionarVista(location.hash === '#individuales' || location.hash === '#reportes-individuales'
+                        ? 'individuales' : ({{ $cmTotalColectivos ?? 0 }} ? 'colectivos' : 'individuales'));
+                }
 
                 const formularios = document.querySelectorAll(
                     '.form-estado-grupo'
