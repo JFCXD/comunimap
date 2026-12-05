@@ -146,50 +146,6 @@
         }
       }
 
-      /* Contraste del logotipo: placa clara sin alterar la imagen ni el sidebar. */
-      #main-wrapper[data-layout="vertical"] .topbar .navbar-header[data-logobg="skin6"] {
-        border-bottom:1px solid rgba(203,226,255,.18);
-      }
-      #main-wrapper[data-layout="vertical"] .topbar .navbar-brand.cm-brand-plate {
-        display:inline-flex!important;
-        align-items:center!important;
-        justify-content:center!important;
-        width:184px!important;
-        height:48px!important;
-        max-width:calc(100% - 12px)!important;
-        margin:5px 8px!important;
-        padding:4px 11px!important;
-        border-radius:12px!important;
-        background:linear-gradient(135deg,#fff 0%,#e9f4ff 100%)!important;
-        border:1px solid rgba(255,255,255,.9);
-        box-shadow:0 4px 12px rgba(3,17,38,.23), inset 0 1px 0 rgba(255,255,255,.8);
-        box-sizing:border-box;
-      }
-      #main-wrapper[data-layout="vertical"] .topbar .navbar-brand.cm-brand-plate .cm-brand-plate-logo {
-        display:block!important;
-        width:100%!important;
-        height:100%!important;
-        max-width:100%!important;
-        max-height:100%!important;
-        object-fit:contain!important;
-      }
-      #main-wrapper[data-layout="vertical"] .topbar .navbar-brand.cm-brand-plate:focus-visible {
-        outline:3px solid #93c5fd;
-        outline-offset:2px;
-      }
-      @media(max-width:767px) {
-        #main-wrapper[data-layout="vertical"] .topbar .navbar-brand.cm-brand-plate {
-          width:169px!important;
-          height:44px!important;
-          max-width:calc(100% - 70px)!important;
-          margin:6px 0!important;
-          padding:4px 10px!important;
-        }
-        #main-wrapper[data-layout="vertical"] .topbar .navbar-brand.cm-brand-plate img.cm-brand-plate-logo {
-          width:100%!important;height:100%!important;max-width:100%!important;
-        }
-      }
-
       /* Teléfonos: menú deslizable sin reducir el ancho de Inicio ni del mapa. */
       @media (max-width:767px) {
         #main-wrapper[data-layout="vertical"] { overflow-x:hidden; }
