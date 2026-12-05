@@ -478,6 +478,15 @@ class ReportesController extends Controller
         return $grupos;
     }
 
+    /**
+     * Reutiliza exactamente la misma agrupación que Reportes y el cierre
+     * colectivo. Cartas nunca debe inventar otro criterio de agrupación.
+     */
+    public function casosColectivosActivos(): array
+    {
+        return $this->agruparCasos($this->consultarReportes());
+    }
+
     /*
     |--------------------------------------------------------------------------
     | ACTUALIZAR ESTADO DE TODOS LOS REPORTES DE UN GRUPO
