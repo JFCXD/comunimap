@@ -23,7 +23,7 @@
         @forelse($documentos->where('estado','Borrador') as $doc)
           <div class="border rounded p-3 mb-2">
             <div class="fw-semibold">{{ $doc->asunto ?: 'Carta sin asunto' }}</div>
-            <div class="small text-muted mb-2">{{ count(json_decode($doc->reportes_json, true) ?: []) }} reporte(s) · Actualizado: {{ $doc->updated_at }}</div>
+            <div class="small text-muted mb-2"><span class="badge {{ count(json_decode($doc->reportes_json, true) ?: []) > 1 ? 'bg-info text-dark' : 'bg-secondary' }}">{{ count(json_decode($doc->reportes_json, true) ?: []) > 1 ? 'Colectiva' : 'Individual' }}</span> · {{ count(json_decode($doc->reportes_json, true) ?: []) }} reporte(s) · Actualizado: {{ $doc->updated_at }}</div>
             <div class="d-flex flex-wrap gap-2 align-items-center">
               <a class="btn btn-primary btn-sm" href="{{ route('cartas.editar',['id'=>$doc->id]) }}"><i class="fa-solid fa-pen me-1"></i>Continuar edición</a>
               <form method="POST" action="{{ route('cartas.eliminar',['id'=>$doc->id]) }}" onsubmit="return confirm('¿Eliminar este borrador?');">
@@ -43,7 +43,7 @@
         @forelse($documentos->where('estado','Emitida') as $doc)
           <div class="border rounded p-3 mb-2">
             <div class="fw-semibold">{{ $doc->asunto ?: 'Carta emitida' }}</div>
-            <div class="small text-muted">{{ $doc->codigo }} · {{ count(json_decode($doc->reportes_json, true) ?: []) }} reporte(s)</div>
+            <div class="small text-muted">{{ $doc->codigo }} · <span class="badge {{ count(json_decode($doc->reportes_json, true) ?: []) > 1 ? 'bg-info text-dark' : 'bg-secondary' }}">{{ count(json_decode($doc->reportes_json, true) ?: []) > 1 ? 'Colectiva' : 'Individual' }}</span> · {{ count(json_decode($doc->reportes_json, true) ?: []) }} reporte(s)</div>
             <div class="small text-muted mb-2">Emisión: {{ $doc->emitida_en }}</div>
             <a class="btn btn-outline-primary btn-sm" href="{{ route('cartas.pdf',['id'=>$doc->id]) }}" target="_blank" rel="noopener"><i class="fa-solid fa-file-pdf me-1"></i>Ver / imprimir PDF</a>
           </div>
@@ -60,9 +60,9 @@
       </summary>
       <div class="card-body">
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <div><h5 class="mb-1">Reportes disponibles para cartas</h5>
-        <small class="text-muted">Puedes elegir entre 1 y 30 reportes para una misma carta. Los datos originales permanecen intactos.</small></div>
-        <span class="badge bg-primary">{{ $registros->count() }} visibles</span>
+        <div><h5 class="mb-1">Seleccionar un caso para la carta</h5>
+        <small class="text-muted">Los colectivos generan una sola carta para todos sus integrantes. Los individuales se preparan por separado.</small></div>
+        <span class="badge bg-primary">{{ $gruposCartas->count() }} colectivos · {{ $registrosIndividuales->count() }} individuales</span>
       </div>
       <form method="GET" action="{{ route('cartas.index') }}" class="row g-2 mb-3" autocomplete="off">
         <div class="col-md-7"><label class="form-label" for="buscarCartas">Buscar reporte o vecino</label>
@@ -74,6 +74,50 @@
         <div class="col-md-2 d-flex align-items-end gap-2"><button class="btn btn-primary" type="submit">Filtrar</button>
           <a class="btn btn-outline-secondary" href="{{ route('cartas.index') }}">Limpiar</a></div>
       </form>
+      <div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Tipo de caso">
+        <button type="button" class="btn btn-primary cm-cartas-tab" data-cm-carta-tab="colectivos" aria-pressed="true">
+          <i class="fa-solid fa-people-group me-1"></i> Colectivos ({{ $gruposCartas->count() }})
+        </button>
+        <button type="button" class="btn btn-outline-primary cm-cartas-tab" data-cm-carta-tab="individuales" aria-pressed="false">
+          <i class="fa-solid fa-user me-1"></i> Individuales ({{ $registrosIndividuales->count() }})
+        </button>
+      </div>
+      <section id="cmCartasColectivos" aria-label="Cartas para casos colectivos">
+        @forelse($gruposCartas as $grupo)
+          <div class="border rounded p-3 mb-3" style="border-left:4px solid #2563eb!important">
+            <div class="d-flex flex-wrap align-items-start justify-content-between gap-2">
+              <div>
+                <strong>{{ $grupo['titulo'] }}</strong>
+                <div class="small text-muted">{{ $grupo['categoria'] }} · {{ $grupo['direccion'] ?: 'Sin dirección' }}</div>
+              </div>
+              <span class="badge bg-info text-dark">Caso colectivo</span>
+            </div>
+            <div class="small my-2"><i class="fa-solid fa-users me-1"></i>{{ $grupo['cantidadReportes'] }} reportes · {{ $grupo['cantidadVecinos'] }} vecinos</div>
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+              <a href="{{ route('cartas.colectiva.preparar', ['id'=>$grupo['idReporte']]) }}" class="btn btn-primary btn-sm">
+                <i class="fa-solid fa-file-circle-plus me-1"></i> Carta para todos
+              </a>
+              <details class="d-inline-block">
+                <summary class="btn btn-outline-secondary btn-sm">Ver integrantes</summary>
+                <div class="border rounded p-3 mt-2">
+                  <div class="small fw-semibold mb-2">Vecinos reportantes</div>
+                  <ul class="small mb-2">@foreach($grupo['usuarios'] as $vecino)<li>{{ $vecino }}</li>@endforeach</ul>
+                  <div class="small fw-semibold mb-1">Reportes originales</div>
+                  <div class="d-flex flex-wrap gap-1">
+                    @foreach($grupo['idsReportes'] as $miembro)
+                      <a class="btn btn-outline-primary btn-sm" href="{{ route('reportes.ver',['id'=>$miembro]) }}">#{{ $miembro }}</a>
+                    @endforeach
+                  </div>
+                </div>
+              </details>
+            </div>
+          </div>
+        @empty
+          <div class="alert alert-light border">No hay casos colectivos activos que coincidan con la búsqueda.</div>
+        @endforelse
+        <p class="small text-muted mb-3">Una carta colectiva incorpora automáticamente todos los reportes del caso. No se eligen personas manualmente.</p>
+      </section>
+      <section id="cmCartasIndividuales" aria-label="Cartas para reportes individuales" hidden>
       <form method="GET" action="{{ route('documentos.preparar') }}" id="cmCartasSeleccion">
         <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
           <button class="btn btn-primary" type="submit" id="cmPrepararCarta" disabled><i class="fa-solid fa-file-circle-plus me-1"></i> Preparar carta</button>
@@ -83,7 +127,7 @@
           <table class="table cm-report-table align-middle">
             <thead><tr><th>Elegir</th><th>Reporte</th><th>Categoría</th><th>Estado</th><th>Vecino</th><th>Fecha</th><th>Acciones</th></tr></thead>
             <tbody>
-            @forelse($registros as $r)
+            @forelse($registrosIndividuales as $r)
               <tr>
                 <td><input type="checkbox" class="form-check-input cm-carta-check" name="reportes[]" value="{{ $r->idReporte }}" aria-label="Seleccionar reporte {{ $r->idReporte }}"></td>
                 <td><strong>{{ $r->titulo }}</strong><div class="small text-muted">#{{ $r->idReporte }}</div></td>
@@ -100,7 +144,8 @@
           </table>
         </div>
       </form>
-      <p class="small text-muted mb-0">Selecciona de 1 a 30 reportes de uno o varios vecinos. Puedes generar una carta de solicitud o seguimiento, aunque el caso ya esté solucionado. Los estados no se modifican.</p>
+      <p class="small text-muted mb-0">Esta selección corresponde solo a reportes individuales. Las cartas de casos colectivos se crean desde su propia ficha, incluyendo a todos los vecinos.</p>
+      </section>
     </div></details>
   </div>
   @include('plantillas.pie')
@@ -140,6 +185,21 @@ document.addEventListener('DOMContentLoaded',function(){
     actualizar();
   }));
   actualizar();
+  const tabs=[...document.querySelectorAll('.cm-cartas-tab')];
+  const colectivos=document.getElementById('cmCartasColectivos');
+  const individuales=document.getElementById('cmCartasIndividuales');
+  function seleccionar(tipo){
+    colectivos.hidden=tipo!=='colectivos';
+    individuales.hidden=tipo!=='individuales';
+    tabs.forEach(b=>{
+      const activo=b.dataset.cmCartaTab===tipo;
+      b.classList.toggle('btn-primary',activo);
+      b.classList.toggle('btn-outline-primary',!activo);
+      b.setAttribute('aria-pressed',activo?'true':'false');
+    });
+  }
+  tabs.forEach(b=>b.addEventListener('click',()=>seleccionar(b.dataset.cmCartaTab)));
+  seleccionar({{ $gruposCartas->count() }} ? 'colectivos' : 'individuales');
 });
 </script>
 </body></html>
