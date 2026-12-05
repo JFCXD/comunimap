@@ -276,10 +276,6 @@
                                                                             En Proceso
                                                                         </option>
 
-                                                                        <option value="Solucionado">
-                                                                            Solucionado
-                                                                        </option>
-
                                                                     </select>
 
                                                                     <button type="submit" class="btn btn-primary btn-sm">
@@ -501,7 +497,6 @@
                                                             aria-label="Nuevo estado del reporte {{ $reporte->idReporte }}">
                                                             <option value="Pendiente" {{ $reporte->estado === 'Pendiente' ? 'selected' : '' }}>Pendiente</option>
                                                             <option value="En Proceso" {{ $reporte->estado === 'En Proceso' ? 'selected' : '' }}>En Proceso</option>
-                                                            <option value="Solucionado" {{ in_array($reporte->estado, ['Solucionado', 'Resuelto']) ? 'selected' : '' }}>Solucionado</option>
                                                         </select>
                                                         <button type="submit" class="btn btn-outline-primary btn-sm"
                                                             title="Guardar nuevo estado del reporte"
@@ -662,7 +657,16 @@
                                             </ul>
 
                                         </div>
-
+                                        <hr>
+                                        <h6>Reportes originales vinculados</h6>
+                                        <div class="d-flex flex-wrap gap-2">
+                                            @foreach($caso['idsReportes'] as $idIntegrante)
+                                                <a class="btn btn-outline-primary btn-sm"
+                                                   href="{{ route('reportes.ver', ['id' => $idIntegrante]) }}">
+                                                    Ver reporte #{{ $idIntegrante }}
+                                                </a>
+                                            @endforeach
+                                        </div>
                                     </div>
 
                                     <div class="modal-footer">
