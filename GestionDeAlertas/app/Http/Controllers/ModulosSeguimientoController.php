@@ -43,7 +43,8 @@ class ModulosSeguimientoController extends Controller
         if ($solucionados) {
             $query->whereRaw("LOWER(TRIM(r.estado)) IN ('solucionado', 'resuelto')");
         } else {
-            $query->whereRaw("LOWER(TRIM(r.estado)) NOT IN ('solucionado', 'resuelto')");
+            // Cartas sirve también para seguimientos de un caso ya solucionado.
+            // Seleccionar un reporte no cambia su estado.
         }
 
         if (isset($filtros['categoria'])) {
@@ -85,6 +86,16 @@ class ModulosSeguimientoController extends Controller
         // Una solución colectiva puede aparecer junto a varios reportes originales.
         // Cada fila conserva su referencia a un mismo expediente.
         $data['solucionesPorReporte'] = [];
+        $data['cartasPorReporte'] = [];
+        $documentosEmitidos = DB::table('cartas_documentos')
+            ->where('estado', 'Emitida')
+            ->select('id', 'codigo', 'asunto', 'reportes_json', 'emitida_en')
+            ->orderByDesc('emitida_en')->limit(500)->get();
+        foreach ($documentosEmitidos as $carta) {
+            foreach ((json_decode($carta->reportes_json, true) ?: []) as $idCarta) {
+                $data['cartasPorReporte'][(int)$idCarta][] = $carta;
+            }
+        }
         if ($ids) {
             $vinculos = DB::table('solucion_reporte as sr')
                 ->join('soluciones_documentadas as s', 's.id', '=', 'sr.solucion_id')
