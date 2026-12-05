@@ -219,5 +219,54 @@
         #main-wrapper[data-layout="vertical"] .card,
         #main-wrapper[data-layout="vertical"] .container-fluid { min-width:0; }
       }
+      /* Sistema visual unificado: curvas suaves y consistentes.
+         Solo afecta a los componentes del panel, no a sus comportamientos. */
+      :root {
+        --cm-radio-tarjeta:14px;
+        --cm-radio-control:9px;
+        --cm-radio-interno:10px;
+      }
+      #main-wrapper .page-wrapper .card,
+      #main-wrapper .page-wrapper .modal-content {
+        border-radius:var(--cm-radio-tarjeta)!important;
+      }
+      #main-wrapper .page-wrapper .card-header {
+        border-radius:var(--cm-radio-tarjeta) var(--cm-radio-tarjeta) 0 0!important;
+      }
+      #main-wrapper .page-wrapper .btn:not(.rounded-circle),
+      #main-wrapper .page-wrapper button.btn:not(.rounded-circle),
+      #main-wrapper .page-wrapper .page-link,
+      #main-wrapper .page-wrapper .dropdown-menu {
+        border-radius:var(--cm-radio-control)!important;
+      }
+      #main-wrapper .page-wrapper .form-control,
+      #main-wrapper .page-wrapper .form-select,
+      #main-wrapper .page-wrapper select:not(.form-select),
+      #main-wrapper .page-wrapper textarea,
+      #main-wrapper .page-wrapper .input-group-text {
+        border-radius:var(--cm-radio-control)!important;
+      }
+      #main-wrapper .page-wrapper .alert,
+      #main-wrapper .page-wrapper .list-group,
+      #main-wrapper .page-wrapper .border.rounded,
+      #main-wrapper .page-wrapper .modal-header,
+      #main-wrapper .page-wrapper .modal-footer {
+        border-radius:var(--cm-radio-interno)!important;
+      }
+      #main-wrapper .page-wrapper .table thead th:first-child {
+        border-top-left-radius:8px;
+      }
+      #main-wrapper .page-wrapper .table thead th:last-child {
+        border-top-right-radius:8px;
+      }
+      #main-wrapper .page-wrapper .badge:not(.rounded-0) {
+        border-radius:999px!important;
+      }
+      /* No deformar botones unidos en un mismo control. */
+      #main-wrapper .page-wrapper .btn-group > .btn:not(:first-child):not(:last-child),
+      #main-wrapper .page-wrapper .input-group > .btn:not(:first-child):not(:last-child) {
+        border-radius:0!important;
+      }
+
     </style>
 </head>
