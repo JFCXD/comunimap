@@ -53,7 +53,12 @@
         </div>
       </div></div></div>
     </div>
-    <div class="card"><div class="card-body">
+    <details class="card mb-3" {{ request()->filled('buscar') || request()->filled('categoria') || request()->boolean('crear') || $documentos->isEmpty() ? 'open' : '' }}>
+      <summary class="card-header" style="cursor:pointer;list-style:none">
+        <span class="fw-semibold"><i class="fa-solid fa-plus-circle me-1"></i> Preparar nueva carta desde reportes</span>
+        <small class="text-muted ms-2">Abrir selección de reportes</small>
+      </summary>
+      <div class="card-body">
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div><h5 class="mb-1">Reportes disponibles para cartas</h5>
         <small class="text-muted">Puedes elegir entre 1 y 30 reportes para una misma carta. Los datos originales permanecen intactos.</small></div>
@@ -83,7 +88,7 @@
                 <td><input type="checkbox" class="form-check-input cm-carta-check" name="reportes[]" value="{{ $r->idReporte }}" aria-label="Seleccionar reporte {{ $r->idReporte }}"></td>
                 <td><strong>{{ $r->titulo }}</strong><div class="small text-muted">#{{ $r->idReporte }}</div></td>
                 <td>{{ $r->categoria }}</td>
-                <td><span class="badge {{ $r->estado === 'Pendiente' ? 'bg-danger' : 'bg-warning text-dark' }}">{{ $r->estado }}</span></td>
+                <td><span class="badge {{ in_array($r->estado, ['Solucionado','Resuelto']) ? 'bg-success' : ($r->estado === 'Pendiente' ? 'bg-danger' : 'bg-warning text-dark') }}">{{ $r->estado }}</span></td>
                 <td>{{ trim($r->usuario.' '.($r->apellido ?? '')) }}</td>
                 <td class="small">{{ $r->fechaCreacion }}</td>
                 <td><button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#cmCartaDetalle{{ $r->idReporte }}" aria-label="Ver detalle del reporte {{ $r->idReporte }}"><i class="fa-solid fa-eye"></i> Detalle</button></td>
@@ -95,8 +100,8 @@
           </table>
         </div>
       </form>
-      <p class="small text-muted mb-0">Fase 1: se mantiene el editor de cartas que ya funciona. El expediente colectivo persistente y el historial documental se incorporarán después.</p>
-    </div></div>
+      <p class="small text-muted mb-0">Selecciona de 1 a 30 reportes de uno o varios vecinos. Puedes generar una carta de solicitud o seguimiento, aunque el caso ya esté solucionado. Los estados no se modifican.</p>
+    </div></details>
   </div>
   @include('plantillas.pie')
 </div></div>
