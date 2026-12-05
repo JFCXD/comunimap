@@ -66,6 +66,51 @@ class ModulosSeguimientoController extends Controller
         ];
     }
 
+    /**
+     * Casos activos: coincidencias actuales de Reportes.
+     * Casos cerrados: miembros persistidos por el cierre documentado.
+     * Así una carta posterior al cierre sigue abarcando a todos.
+     */
+    private function gruposParaCartas(): array
+    {
+        $grupos = app(ReportesController::class)->casosColectivosActivos();
+        foreach ($grupos as &$grupo) {
+            $grupo['estadoCaso'] = 'Activo';
+        }
+        unset($grupo);
+
+        $soluciones = DB::table('soluciones_documentadas as s')
+            ->join('reportes as r', 'r.idReporte', '=', 's.reporte_representativo')
+            ->join('categorias as c', 'c.idCategoria', '=', 'r.idCategoria')
+            ->select('s.id as idSolucion', 's.reporte_representativo', 's.reportes_ids',
+                'r.titulo', 'r.direccion', 'c.nombre as categoria')
+            ->get();
+
+        foreach ($soluciones as $solucion) {
+            $ids = array_values(array_unique(array_map('intval',
+                json_decode($solucion->reportes_ids, true) ?: []
+            )));
+            if (count($ids) < 2) continue;
+            $participantes = DB::table('reportes as r')
+                ->join('usuarios as u', 'u.idUsuario', '=', 'r.idUsuario')
+                ->whereIn('r.idReporte', $ids)
+                ->select('u.idUsuario', 'u.nombre')
+                ->get()->unique('idUsuario');
+            $grupos[] = [
+                'idReporte' => (int)$solucion->reporte_representativo,
+                'titulo' => $solucion->titulo,
+                'categoria' => $solucion->categoria,
+                'direccion' => $solucion->direccion,
+                'cantidadVecinos' => $participantes->count(),
+                'cantidadReportes' => count($ids),
+                'usuarios' => $participantes->pluck('nombre')->all(),
+                'idsReportes' => $ids,
+                'estadoCaso' => 'Solucionado',
+            ];
+        }
+        return $grupos;
+    }
+
     public function cartas(Request $request)
     {
         if ($respuesta = $this->soloAdministrador()) return $respuesta;
@@ -77,7 +122,7 @@ class ModulosSeguimientoController extends Controller
 
         // Grupos auténticos del módulo Reportes; no se generan agrupaciones
         // alternativas ni se modifican los reportes originales.
-        $todosGrupos = app(ReportesController::class)->casosColectivosActivos();
+        $todosGrupos = $this->gruposParaCartas();
         $idsAgrupados = [];
         foreach ($todosGrupos as $grupo) {
             foreach ($grupo['idsReportes'] as $idMiembro) {
@@ -101,7 +146,7 @@ class ModulosSeguimientoController extends Controller
     public function prepararCartaColectiva(int $id)
     {
         if ($respuesta = $this->soloAdministrador()) return $respuesta;
-        $grupo = collect(app(ReportesController::class)->casosColectivosActivos())
+        $grupo = collect($this->gruposParaCartas())
             ->first(fn($g) => (int)$g['idReporte'] === $id);
         if (!$grupo) return redirect()->route('cartas.index')
             ->withErrors(['grupo'=>'El caso colectivo cambió. Actualiza la lista e inténtalo nuevamente.']);
