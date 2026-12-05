@@ -74,7 +74,43 @@ class ModulosSeguimientoController extends Controller
         $data['documentos'] = DB::table('cartas_documentos')
             ->select('id','codigo','estado','asunto','reportes_json','creado_por','created_at','updated_at','emitida_en')
             ->orderByDesc('updated_at')->limit(200)->get();
+
+        // Grupos auténticos del módulo Reportes; no se generan agrupaciones
+        // alternativas ni se modifican los reportes originales.
+        $todosGrupos = app(ReportesController::class)->casosColectivosActivos();
+        $idsAgrupados = [];
+        foreach ($todosGrupos as $grupo) {
+            foreach ($grupo['idsReportes'] as $idMiembro) {
+                $idsAgrupados[(int)$idMiembro] = true;
+            }
+        }
+        $visibles = $data['registros']->pluck('idReporte')->map(fn($id)=>(int)$id)->all();
+        $data['gruposCartas'] = collect($todosGrupos)->filter(function($grupo) use ($data,$visibles) {
+            if (!empty($data['filtros']['categoria'])) {
+                $reporte = DB::table('reportes')->where('idReporte', $grupo['idReporte'])->first();
+                if (!$reporte || (int)$reporte->idCategoria !== (int)$data['filtros']['categoria']) return false;
+            }
+            return empty($data['filtros']['buscar'])
+                || count(array_intersect($grupo['idsReportes'], $visibles)) > 0;
+        })->values();
+        $data['registrosIndividuales'] = $data['registros']
+            ->reject(fn($r)=>isset($idsAgrupados[(int)$r->idReporte]))->values();
         return view('seguimiento.cartas', $data);
+    }
+
+    public function prepararCartaColectiva(int $id)
+    {
+        if ($respuesta = $this->soloAdministrador()) return $respuesta;
+        $grupo = collect(app(ReportesController::class)->casosColectivosActivos())
+            ->first(fn($g) => (int)$g['idReporte'] === $id);
+        if (!$grupo) return redirect()->route('cartas.index')
+            ->withErrors(['grupo'=>'El caso colectivo cambió. Actualiza la lista e inténtalo nuevamente.']);
+        // El editor de cartas actual acepta hasta 30 reportes.
+        if (count($grupo['idsReportes']) > 30) {
+            return redirect()->route('cartas.index')
+                ->withErrors(['grupo'=>'Este caso tiene más de 30 reportes. No se emitirá una carta incompleta.']);
+        }
+        return redirect()->route('documentos.preparar', ['reportes'=>$grupo['idsReportes']]);
     }
 
     public function solucionados(Request $request)
