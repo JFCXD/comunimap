@@ -146,6 +146,31 @@
         }
       }
 
+      /* El encabezado mide 60px: centrar el logo dentro de esa altura
+         para dejar aire arriba y abajo sin mover ni recortar la barra. */
+      @media (min-width:768px) {
+        #main-wrapper[data-layout="vertical"] .topbar .top-navbar .navbar-header[data-logobg="skin6"] {
+          display:flex!important;
+          align-items:center!important;
+          height:60px!important;
+        }
+        #main-wrapper[data-layout="vertical"] .topbar .navbar-header .navbar-brand {
+          display:flex!important;
+          align-items:center!important;
+          justify-content:flex-start!important;
+          height:56px!important;
+          padding:4px 12px!important;
+          margin:0!important;
+          box-sizing:border-box!important;
+        }
+        #main-wrapper[data-layout="vertical"] .topbar .navbar-header .navbar-brand img.cm-logo-contorno {
+          max-height:48px!important;
+          width:182px!important;
+          height:48px!important;
+          object-fit:contain!important;
+        }
+      }
+
       /* Identidad ComuniMap: contorno claro sobre el PNG transparente.
          Sin placa, fondo adicional ni cambios en la distribución del menú. */
       #main-wrapper .topbar .navbar-brand img.cm-logo-contorno {
