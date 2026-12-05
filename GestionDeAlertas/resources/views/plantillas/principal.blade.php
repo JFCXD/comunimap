@@ -16,16 +16,6 @@
         .cm-auth-panel { display:grid; grid-template-columns:minmax(270px,.85fr) minmax(360px,1fr); width:min(920px,100%); background:#fff; border-radius:22px; box-shadow:0 22px 65px rgba(19,46,88,.13); overflow:hidden; border:1px solid #e3ebf7; }
         .cm-auth-brand { background:linear-gradient(155deg,#10294b,#174579); color:#fff; padding:48px 38px; display:flex; flex-direction:column; justify-content:space-between; gap:48px; }
         .cm-auth-brand img { width:205px; max-width:100%; height:auto; max-height:90px; object-fit:contain; object-position:left center; }
-        /* Mismo tratamiento de marca que en el menú, sin editar el PNG. */
-        .cm-auth-logo-plate { display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box;
-            width:min(255px,100%); min-height:94px; padding:13px 17px; border-radius:16px;
-            background:linear-gradient(140deg,#ffffff 0%,#e9f4ff 100%);
-            border:1px solid rgba(255,255,255,.92);
-            box-shadow:0 10px 25px rgba(3,19,44,.24),inset 0 1px 0 #fff;
-            text-decoration:none; }
-        .cm-auth-logo-plate img { width:100%; height:auto; max-height:70px; object-fit:contain; object-position:center; display:block; }
-        .cm-auth-logo-plate:focus-visible { outline:3px solid #93c5fd; outline-offset:3px; }
-
         .cm-auth-brand h1 { color:#fff; font-size:29px; font-weight:750; letter-spacing:-.5px; line-height:1.2; margin-bottom:15px; }
         .cm-auth-brand p { color:#d2e2f6; line-height:1.7; margin:0; }
         .cm-auth-brand small { color:#b7cfe9; }
@@ -54,8 +44,6 @@
             .cm-auth-panel { grid-template-columns:1fr; width:min(520px,100%); border-radius:17px; }
             .cm-auth-brand { padding:22px 25px; gap:8px; }
             .cm-auth-brand img { width:155px; max-height:58px; }
-            .cm-auth-logo-plate { width:min(210px,100%);min-height:68px;padding:7px 13px;border-radius:12px; }
-            .cm-auth-logo-plate img { width:100%;max-height:52px; }
             .cm-auth-brand h1 { display:none; }
             .cm-auth-brand p { font-size:13px; line-height:1.4; }
             .cm-auth-brand small { display:none; }
@@ -74,7 +62,7 @@
     <div class="cm-auth-panel">
         <aside class="cm-auth-brand" aria-label="ComuniMap">
             <div>
-                <a href="/login" class="cm-auth-logo-plate" aria-label="ComuniMap">
+                <a href="/login" aria-label="ComuniMap">
                     <img src="{{ secure_asset('ample/plugins/images/comunimap-logo.png') }}" alt="ComuniMap">
                 </a>
             </div>
