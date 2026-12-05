@@ -63,7 +63,13 @@
   <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
     <div class="modal-header"><h5 class="modal-title" id="cmSolTitulo{{ $r->idReporte }}">Solucionado #{{ $r->idReporte }} · {{ $r->titulo }}</h5>
       <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
-    @php($solucion = $solucionesPorReporte[(int)$r->idReporte] ?? null)
+    @php
+      $solucion = $solucionesPorReporte[(int)$r->idReporte] ?? null;
+      $idsDelCaso = $solucion ? (json_decode($solucion->reportes_ids, true) ?: [(int)$r->idReporte]) : [(int)$r->idReporte];
+      $cartasRelacionadas = collect($idsDelCaso)->flatMap(
+          fn($id) => $cartasPorReporte[(int)$id] ?? []
+      )->unique('id')->values();
+    @endphp
     <div class="modal-body">
       @if($solucion)
       <div class="alert alert-success small"><i class="fa-solid fa-check-circle me-1"></i>
@@ -94,6 +100,35 @@
             <p class="small text-muted mb-0">Caso histórico: la evidencia posterior no era obligatoria cuando se solucionó.</p>
           @endif
         </div></div>
+      </div>
+      @if(count($idsDelCaso) > 1)
+        <div class="border rounded p-3 mt-3">
+          <h6>Reportes originales del expediente colectivo</h6>
+          <p class="small text-muted">Todos conservaron su registro y comparten esta evidencia de cierre.</p>
+          <div class="d-flex flex-wrap gap-2">
+            @foreach($idsDelCaso as $reporteRelacionado)
+              <a class="btn btn-outline-primary btn-sm" href="{{ route('reportes.ver', ['id' => $reporteRelacionado]) }}">
+                Reporte #{{ $reporteRelacionado }}
+              </a>
+            @endforeach
+          </div>
+        </div>
+      @endif
+      <div class="border rounded p-3 mt-3">
+        <h6>Cartas emitidas relacionadas</h6>
+        @forelse($cartasRelacionadas as $carta)
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 border-bottom">
+            <div>
+              <div class="fw-semibold small">{{ $carta->asunto ?: 'Carta emitida' }}</div>
+              <div class="text-muted small">{{ $carta->codigo }} · {{ $carta->emitida_en }}</div>
+            </div>
+            <a href="{{ route('cartas.pdf', ['id' => $carta->id]) }}" class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener">
+              <i class="fa-solid fa-file-pdf me-1"></i>Ver PDF
+            </a>
+          </div>
+        @empty
+          <p class="small text-muted mb-0">Todavía no hay cartas emitidas asociadas a estos reportes.</p>
+        @endforelse
       </div>
       <div class="border rounded p-3 mt-3">
         <h6>Explicación de la solución</h6>
