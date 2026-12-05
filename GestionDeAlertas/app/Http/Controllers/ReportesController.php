@@ -99,12 +99,18 @@ class ReportesController extends Controller
         $casosAlta = [];
         $casosMedia = [];
         $casosBaja = [];
+        // La misma agrupación vigente en Reportes se usa para separar las
+        // filas de la vista administrativa sin cambiar datos ni prioridades.
+        $idsReportesColectivos = [];
 
         if ($esAdministrador) {
 
             $grupos = $this->agruparCasos($todosReportes);
 
             foreach ($grupos as $grupo) {
+                foreach ($grupo['idsReportes'] as $idIntegrante) {
+                    $idsReportesColectivos[(int)$idIntegrante] = true;
+                }
 
                 if ($grupo['cantidadVecinos'] >= 5) {
                     $casosAlta[] = $grupo;
@@ -134,6 +140,7 @@ class ReportesController extends Controller
                 'casosAlta',
                 'casosMedia',
                 'casosBaja',
+                'idsReportesColectivos',
                 'filtrosIndividuales'
             )
         );
