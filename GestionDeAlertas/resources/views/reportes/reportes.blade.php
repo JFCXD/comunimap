@@ -34,6 +34,12 @@
                     </div>
                     <div class="col-md-5 text-md-end">
                         @if(session('rol') == 'Administrador')
+                            <a href="{{ route('cartas.index') }}" class="btn btn-outline-primary me-2">
+                                <i class="fa-solid fa-file-lines me-1"></i> Ver Cartas
+                            </a>
+                            <a href="{{ route('solucionados.index') }}" class="btn btn-outline-success me-2">
+                                <i class="fa-solid fa-check-circle me-1"></i> Ver Solucionados
+                            </a>
                             <a href="/reportes/pdf-todos" target="_blank" class="btn btn-primary">
                                 <i class="fa fa-file-pdf me-1"></i> Exportar todos
                             </a>
@@ -346,14 +352,20 @@
                     })->values();
                     $reportesSolucionados = collect($reportes)->filter(fn($r) => in_array($r->estado, ['Solucionado', 'Resuelto']))->values();
                 @endphp
-                @foreach (session('rol') === 'Administrador'
-                    ? [
-                        ['titulo' => 'Reportes individuales', 'descripcion' => 'Casos independientes pendientes y en proceso. Los integrantes de casos colectivos se consultan en la pestaña Colectivos.', 'registros' => $reportesActivosFiltrados, 'historial' => false]
-                    ]
-                    : [
-                        ['titulo' => 'Reportes individuales', 'descripcion' => 'Problemas pendientes y en proceso.', 'registros' => $reportesActivosFiltrados, 'historial' => false],
-                        ['titulo' => 'Reportes solucionados', 'descripcion' => 'Historial de problemas atendidos.', 'registros' => $reportesSolucionados, 'historial' => true]
-                    ] as $grupoReportes)
+                @php
+                    $listadosVisibles = [
+                        ['titulo' => 'Reportes individuales', 'descripcion' => 'Problemas pendientes y en proceso.', 'registros' => $reportesActivosFiltrados, 'historial' => false]
+                    ];
+                    if (session('rol') !== 'Administrador') {
+                        $listadosVisibles[] = [
+                            'titulo' => 'Reportes solucionados',
+                            'descripcion' => 'Historial de problemas atendidos.',
+                            'registros' => $reportesSolucionados,
+                            'historial' => true
+                        ];
+                    }
+                @endphp
+                @foreach($listadosVisibles as $grupoReportes)
                 <div class="card mb-4" @if(!$grupoReportes['historial']) id="reportes-individuales" @endif>
 
                     <div class="card-body">
