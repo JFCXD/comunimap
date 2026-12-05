@@ -34,6 +34,14 @@
     <div class="col-lg-7">
      <div class="card"><div class="card-body">
       <h5 class="mb-3">Pruebas de solución</h5>
+      @if($tipo === 'grupo')
+        <div class="alert alert-info small">
+          <i class="fa-solid fa-people-group me-1"></i>
+          <strong>Cierre colectivo:</strong> la explicación, la fotografía posterior y los anexos
+          se guardarán una sola vez y quedarán asociados a los {{ $reportes->count() }} reportes
+          de este caso. Todos pasarán a Solucionado cuando confirmes.
+        </div>
+      @endif
       <form method="POST" action="{{ route('soluciones.guardar',['id'=>$reporte->idReporte]) }}" enctype="multipart/form-data" id="cmCerrarSolucion">
        @csrf
        <input type="hidden" name="tipo" value="{{ $tipo }}">
