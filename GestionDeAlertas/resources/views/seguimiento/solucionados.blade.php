@@ -17,7 +17,7 @@
     @if($errors->any())<div class="alert alert-danger">{{ $errors->first() }}</div>@endif
     <div class="card"><div class="card-body">
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <div><h5 class="mb-1">Reportes solucionados</h5><small class="text-muted">Historial de reportes resueltos. Las nuevas evidencias se muestran junto a cada reporte.</small></div>
+        <div><h5 class="mb-1">Expedientes solucionados</h5><small class="text-muted">Los colectivos aparecen como un solo caso con su foto posterior, explicación y anexos compartidos.</small></div>
         <span class="badge bg-success">{{ $registros->count() }} visibles</span>
       </div>
       <form method="GET" action="{{ route('solucionados.index') }}" autocomplete="off" class="row g-2 mb-3">
@@ -31,17 +31,30 @@
           <a class="btn btn-outline-secondary" href="{{ route('solucionados.index') }}">Limpiar</a></div>
       </form>
       <div class="table-responsive"><table class="table cm-report-table align-middle">
-        <thead><tr><th>Reporte</th><th>Categoría</th><th>Estado</th><th>Foto inicial</th><th>Vecino</th><th>Fecha del reporte</th><th>Acciones</th></tr></thead>
+        <thead><tr><th>Reporte</th><th>Categoría</th><th>Estado</th><th>Foto inicial</th><th>Reportante</th><th>Fecha del reporte</th><th>Acciones</th></tr></thead>
         <tbody>
         @forelse($registros as $r)
           <tr>
-            <td><strong>{{ $r->titulo }}</strong><div class="small text-muted">#{{ $r->idReporte }}</div></td>
+            @php
+              $solucionFila = $solucionesPorReporte[(int)$r->idReporte] ?? null;
+              $integrantesFila = $solucionFila ? (json_decode($solucionFila->reportes_ids, true) ?: [(int)$r->idReporte]) : [(int)$r->idReporte];
+              $esColectivo = count($integrantesFila) > 1;
+            @endphp
+            <td>
+              <strong>{{ $r->titulo }}</strong>
+              <div class="small text-muted">#{{ $r->idReporte }} @if($solucionFila)· Expediente de cierre #{{ $solucionFila->id }}@endif</div>
+              <span class="badge {{ $esColectivo ? 'bg-info text-dark' : 'bg-secondary' }}">{{ $esColectivo ? 'Colectivo' : 'Individual' }}</span>
+              @if($esColectivo)<div class="small text-muted mt-1">{{ count($integrantesFila) }} reportes vinculados · 1 solución compartida</div>@endif
+            </td>
             <td>{{ $r->categoria }}</td>
             <td><span class="badge bg-success">Solucionado</span>
-              @if(isset($solucionesPorReporte[(int)$r->idReporte]))<div><small class="text-success">Con evidencia de cierre</small></div>@else<div><small class="text-muted">Histórico</small></div>@endif
+              @if($solucionFila)<div><small class="text-success">Con evidencia de cierre</small></div>@else<div><small class="text-muted">Histórico sin evidencia nueva</small></div>@endif
             </td>
             <td>@if($r->imagen)<img src="{{ asset('storage/'.$r->imagen) }}" alt="Fotografía inicial del reporte" style="height:54px;width:65px;object-fit:cover;border-radius:7px">@else<span class="text-muted small">Sin foto</span>@endif</td>
-            <td>{{ trim($r->usuario.' '.($r->apellido ?? '')) }}</td>
+            <td>
+              @if($esColectivo)<span class="small fw-semibold">{{ count($integrantesFila) }} reportes</span><div class="small text-muted">Ver integrantes en detalle</div>
+              @else {{ trim($r->usuario.' '.($r->apellido ?? '')) }} @endif
+            </td>
             <td class="small">{{ $r->fechaCreacion }}</td>
             <td><button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#cmSolDetalle{{ $r->idReporte }}" aria-label="Ver detalle de solución del reporte {{ $r->idReporte }}"><i class="fa-solid fa-eye"></i> Detalle</button></td>
           </tr>
@@ -71,6 +84,14 @@
       )->unique('id')->values();
     @endphp
     <div class="modal-body">
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <span class="badge {{ count($idsDelCaso)>1 ? 'bg-info text-dark' : 'bg-secondary' }}">
+          {{ count($idsDelCaso)>1 ? 'Expediente colectivo' : 'Reporte individual' }}
+        </span>
+        @if(count($idsDelCaso)>1)
+          <span class="badge bg-light text-dark border">{{ count($idsDelCaso) }} reportes · Una sola solución y anexos</span>
+        @endif
+      </div>
       @if($solucion)
       <div class="alert alert-success small"><i class="fa-solid fa-check-circle me-1"></i>
         Cierre documentado #{{ $solucion->id }} · {{ count(json_decode($solucion->reportes_ids, true) ?: []) }} reporte(s) vinculados
@@ -103,8 +124,8 @@
       </div>
       @if(count($idsDelCaso) > 1)
         <div class="border rounded p-3 mt-3">
-          <h6>Reportes originales del expediente colectivo</h6>
-          <p class="small text-muted">Todos conservaron su registro y comparten esta evidencia de cierre.</p>
+          <h6>Reportes y vecinos del expediente colectivo</h6>
+          <p class="small text-muted">Cada vecino conserva su reporte original, pero todos comparten la misma fotografía posterior, explicación y anexos.</p>
           <div class="d-flex flex-wrap gap-2">
             @foreach($idsDelCaso as $reporteRelacionado)
               <a class="btn btn-outline-primary btn-sm" href="{{ route('reportes.ver', ['id' => $reporteRelacionado]) }}">
