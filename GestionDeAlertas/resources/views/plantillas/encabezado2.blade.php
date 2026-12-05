@@ -3,7 +3,7 @@
         <div class="navbar-header" data-logobg="skin6">
             <a class="navbar-brand" href="/inicio" aria-label="ComuniMap, volver a Inicio">
                 <img src="{{ secure_asset('ample/plugins/images/comunimap-logo.png') }}" alt="ComuniMap"
-                    class="cm-logo-contorno" style="width:168px;height:46px;max-width:100%;object-fit:contain;vertical-align:middle;">
+                    class="cm-logo-contorno" style="width:182px;height:48px;max-width:100%;object-fit:contain;vertical-align:middle;">
             </a>
             <a class="nav-toggler waves-effect waves-light d-block d-md-none" href="javascript:void(0)"
                 aria-label="Abrir menú">
