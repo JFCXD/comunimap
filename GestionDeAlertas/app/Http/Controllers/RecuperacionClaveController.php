@@ -226,8 +226,11 @@ class RecuperacionClaveController extends Controller
         ], ['identidad_verificada.accepted' =>
             'Debes verificar personalmente la identidad del vecino antes de emitir el código.']);
 
-        $usuario = DB::table('usuarios')->where('idUsuario', $id)->first(['idUsuario', 'rol']);
+        $usuario = DB::table('usuarios')->where('idUsuario', $id)->first(['idUsuario', 'rol', 'estado']);
         abort_unless($usuario && $usuario->rol === 'Usuario', 404);
+        if (strtolower(trim($usuario->estado)) !== 'activo') {
+            return redirect('/usuarios')->withErrors(['recuperacion' => 'Solo se pueden generar códigos de recuperación para usuarios activos.']);
+        }
 
         // 24 caracteres aleatorios: no se guarda el código en texto plano.
         $codigo = strtoupper(bin2hex(random_bytes(12)));

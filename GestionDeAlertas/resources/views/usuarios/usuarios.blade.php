@@ -64,6 +64,8 @@
 
                 @php
 
+                    $activos = collect($usuarios)->filter(fn($usuario) => strtolower(trim($usuario->estado)) === 'activo');
+
                     $pendientes = collect($usuarios)
                         ->filter(function ($usuario) {
 
@@ -165,15 +167,7 @@
                                                         <small class="d-block text-danger">Edad mínima: 18 años</small>
                                                     @endif
 
-                                                    @if($usuario->rol === 'Usuario')
-                                                        <form action="{{ route('usuarios.codigo-recuperacion', ['id' => $usuario->idUsuario]) }}" method="POST" class="d-inline-block" onsubmit="return confirm('¿Ya verificaste presencialmente la identidad de este vecino? El código anterior quedará invalidado.');">
-                                                            @csrf
-                                                            <input type="hidden" name="identidad_verificada" value="1">
-                                                            <button type="submit" class="btn btn-outline-primary btn-sm" title="Generar código de recuperación (solo tras verificar identidad)" aria-label="Código de recuperación para {{ trim($usuario->nombre . ' ' . ($usuario->apellido ?? '')) }}">
-                                                                <i class="fa-solid fa-key" aria-hidden="true"></i>
-                                                            </button>
-                                                        </form>
-                                                    @endif
+
 
                                                     <a href="/usuarios/editar/{{ $usuario->idUsuario }}"
                                                         class="btn btn-warning btn-sm">
@@ -218,7 +212,7 @@
                     <div class="card-body">
 
                         <h4 class="card-title mb-3">
-                            Lista de usuarios
+                            Usuarios activos
                         </h4>
 
                         <div class="table-responsive">
@@ -243,7 +237,7 @@
 
                                 <tbody>
 
-                                    @foreach($usuarios as $usuario)
+                                    @forelse($activos as $usuario)
 
                                         <tr>
 
@@ -314,7 +308,7 @@
                                                     @endif
 
                                                     {{-- Recuperación asistida para vecinos: no cambiar su contraseña desde el administrador. --}}
-                                                    @if(strtolower(trim($usuario->rol)) === 'usuario')
+                                                    @if(strtolower(trim($usuario->rol)) === 'usuario' && strtolower(trim($usuario->estado)) === 'activo')
                                                         <form action="{{ route('usuarios.codigo-recuperacion', ['id' => $usuario->idUsuario]) }}" method="POST" class="d-inline-block" onsubmit="return confirm('¿Verificaste personalmente la identidad de este vecino? El código anterior quedará invalidado.');">
                                                             @csrf
                                                             <input type="hidden" name="identidad_verificada" value="1">
@@ -347,7 +341,9 @@
 
                                         </tr>
 
-                                    @endforeach
+                                    @empty
+                                        <tr><td colspan="7" class="text-center text-muted">No hay usuarios activos.</td></tr>
+                                    @endforelse
 
                                 </tbody>
 
