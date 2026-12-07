@@ -1088,9 +1088,19 @@ class ReportesController extends Controller
             }
         }
 
+        // Solo el PDF individual incorpora la evidencia de solución.
+        $solucionPdf = null;
+        if ($this->estaSolucionado($reportes[0]->estado)) {
+            $solucionPdf = DB::table('solucion_reporte as sr')
+                ->join('soluciones_documentadas as s', 's.id', '=', 'sr.solucion_id')
+                ->where('sr.reporte_id', $id)
+                ->select('s.explicacion', 's.foto_despues')
+                ->first();
+        }
+
         $pdf = Pdf::loadView(
             'reportes.pdf',
-            compact('reportes')
+            compact('reportes', 'solucionPdf')
         );
 
         return $pdf->stream(

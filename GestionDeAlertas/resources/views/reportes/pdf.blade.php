@@ -71,6 +71,47 @@
             object-fit: contain;
             border: 1px solid #ccc;
         }
+        .estado-solucionado {
+            background-color: #e7f3e9;
+            color: #24623b;
+        }
+        .solucion {
+            margin-top: 15px;
+            border-top: 1px solid #d5d5d5;
+            padding-top: 12px;
+        }
+        .solucion-titulo {
+            font-size: 13px;
+            font-weight: bold;
+            color: #24623b;
+            margin-bottom: 10px;
+            page-break-after: avoid;
+        }
+        .solucion-texto {
+            white-space: pre-wrap;
+            overflow-wrap: break-word;
+            margin-bottom: 10px;
+            line-height: 1.5;
+        }
+        .evidencias {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            page-break-inside: avoid;
+        }
+        .evidencias td {
+            width: 50%;
+            padding: 5px;
+            vertical-align: top;
+        }
+        .evidencia-img {
+            max-width: 100%;
+            max-height: 155px;
+        }
+        .evidencia-label {
+            font-weight: bold;
+            margin-bottom: 6px;
+        }
         .pie {
             margin-top: 25px;
             padding-top: 10px;
@@ -83,6 +124,10 @@
 </head>
 <body>
     @foreach($reportes as $reporte)
+        @php
+            $esSolucionadoPdf = in_array(strtolower(trim((string)$reporte->estado)), ['solucionado', 'resuelto'], true);
+            $evidenciaSolucionPdf = $esSolucionadoPdf ? ($solucionPdf ?? null) : null;
+        @endphp
         <div class="encabezado">
             <div class="titulo-sistema">
                 Barrio Universitario Alto
@@ -122,7 +167,7 @@
             </div>
             <div class="dato">
                 <span class="etiqueta">Estado:</span>
-                <span class="estado">
+                <span class="estado{{ $esSolucionadoPdf ? ' estado-solucionado' : '' }}">
                     {{ $reporte->estado }}
                 </span>
             </div>
@@ -130,6 +175,33 @@
                 <span class="etiqueta">Reportado por:</span>
                 {{ $reporte->usuario }}
             </div>
+            @if($evidenciaSolucionPdf)
+                <div class="solucion">
+                    <div class="solucion-titulo">SOLUCIÓN DEL REPORTE</div>
+                    <div class="etiqueta">Descripción de la solución:</div>
+                    <div class="solucion-texto">{{ $evidenciaSolucionPdf->explicacion }}</div>
+                    <table class="evidencias">
+                        <tr>
+                            <td>
+                                <div class="evidencia-label">Antes — evidencia original</div>
+                                @if($reporte->imagen && is_file(public_path('storage/' . $reporte->imagen)))
+                                    <img src="{{ public_path('storage/' . $reporte->imagen) }}" class="evidencia-img" alt="Evidencia original">
+                                @else
+                                    <span>Fotografía original no disponible.</span>
+                                @endif
+                            </td>
+                            <td>
+                                <div class="evidencia-label">Después — fotografía de la solución</div>
+                                @if($evidenciaSolucionPdf->foto_despues && is_file(public_path('storage/' . $evidenciaSolucionPdf->foto_despues)))
+                                    <img src="{{ public_path('storage/' . $evidenciaSolucionPdf->foto_despues) }}" class="evidencia-img" alt="Fotografía de la solución">
+                                @else
+                                    <span>Fotografía de la solución no disponible.</span>
+                                @endif
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            @else
             @if($reporte->imagen)
                 <div class="foto-titulo">
                     Evidencia fotográfica
@@ -138,6 +210,14 @@
                     src="{{ public_path('storage/' . $reporte->imagen) }}"
                     class="foto"
                 >
+            @endif
+
+                @if($esSolucionadoPdf)
+                    <div class="solucion">
+                        <div class="solucion-titulo">SOLUCIÓN DEL REPORTE</div>
+                        <div>Este reporte no cuenta con evidencias de solución registradas.</div>
+                    </div>
+                @endif
             @endif
         </div>
         <div class="pie">
