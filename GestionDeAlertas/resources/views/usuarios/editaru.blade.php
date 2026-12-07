@@ -65,7 +65,7 @@
                name="telefono"
                class="form-control"
                value="{{ old('telefono', $usuario[0]->telefono) }}"
-               inputmode="tel" pattern="\\+?[0-9]{7,15}" maxlength="20" required>
+               inputmode="tel" pattern="\+?[0-9]{7,15}" maxlength="20" required>
         <small class="text-muted">Obligatorio: de 7 a 15 dígitos, con + opcional al principio.</small>
     </div>
 
