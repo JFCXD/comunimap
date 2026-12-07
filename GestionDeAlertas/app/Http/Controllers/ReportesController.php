@@ -1031,7 +1031,17 @@ class ReportesController extends Controller
             abort(404);
         }
 
-        return view('reportes.ver', compact('reporte'));
+        // Vista del vecino: únicamente la evidencia posterior y la explicación.
+        $solucionVecino = null;
+        if (Session::get('rol') !== 'Administrador' && $this->estaSolucionado($reporte->estado)) {
+            $solucionVecino = DB::table('solucion_reporte as sr')
+                ->join('soluciones_documentadas as s', 's.id', '=', 'sr.solucion_id')
+                ->where('sr.reporte_id', $reporte->idReporte)
+                ->select('s.foto_despues', 's.explicacion')
+                ->first();
+        }
+
+        return view('reportes.ver', compact('reporte', 'solucionVecino'));
     }
 
     public function pdf($id)
