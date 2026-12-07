@@ -37,20 +37,20 @@
                         <h5 class="text-success mb-3"><i class="fa-solid fa-check-circle me-1" aria-hidden="true"></i> Solución del reporte</h5>
                         @if($solucionVecino)
                             <div class="row g-3 align-items-start">
+                                <div class="col-md-7">
+                                    <h5 class="mb-2">Descripción de la solución</h5>
+                                    <p class="mb-0" style="white-space:pre-wrap;overflow-wrap:anywhere;">{{ $solucionVecino->explicacion }}</p>
+                                </div>
                                 <div class="col-md-5">
-                                    <h6>Fotografía de la solución</h6>
+                                    <h6 class="mb-2">Fotografía de la solución</h6>
                                     @if($solucionVecino->foto_despues)
-                                        <a href="{{ asset('storage/' . $solucionVecino->foto_despues) }}" target="_blank" rel="noopener">
+                                        <a href="{{ asset('storage/' . $solucionVecino->foto_despues) }}" target="_blank" rel="noopener" class="d-inline-block mw-100">
                                             <img src="{{ asset('storage/' . $solucionVecino->foto_despues) }}" alt="Fotografía de la solución"
                                                  class="img-fluid rounded" style="max-height:320px;object-fit:contain;">
                                         </a>
                                     @else
                                         <p class="text-muted mb-0">Fotografía posterior no disponible.</p>
                                     @endif
-                                </div>
-                                <div class="col-md-7">
-                                    <h6>Descripción de la solución</h6>
-                                    <p class="mb-0" style="white-space:pre-wrap;overflow-wrap:anywhere;">{{ $solucionVecino->explicacion }}</p>
                                 </div>
                             </div>
                         @else
