@@ -17,7 +17,7 @@ class RegistroController extends Controller
         $datos = $request->validate([
             'nombre' => ['required', 'string', 'min:2', 'max:100'],
             'apellido' => ['required', 'string', 'max:150'],
-            'fechaNacimiento' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'fechaNacimiento' => ['required', 'date_format:Y-m-d', 'before_or_equal:' . now('America/La_Paz')->subYearsNoOverflow(18)->toDateString()],
             'email' => ['required', 'email', 'max:190'],
             'telefono' => ['required', 'string', 'regex:/^\\+?[0-9]{7,15}$/', 'max:20'],
             'password' => ['required', 'string', 'min:6', 'max:72'],
@@ -28,7 +28,7 @@ class RegistroController extends Controller
             'apellido.required' => 'Ingresa tu apellido.',
             'fechaNacimiento.required' => 'Ingresa tu fecha de nacimiento.',
             'fechaNacimiento.date_format' => 'Selecciona una fecha de nacimiento real y válida (día, mes y año).',
-            'fechaNacimiento.before_or_equal' => 'La fecha de nacimiento no puede estar en el futuro.',
+            'fechaNacimiento.before_or_equal' => 'Debes tener al menos 18 años cumplidos para registrarte.',
             'telefono.required' => 'Ingresa un número de teléfono de contacto.',
             'telefono.regex' => 'Ingresa un teléfono válido: de 7 a 15 dígitos, con + opcional al inicio.',
             'email.required' => 'Ingresa tu correo electrónico.',

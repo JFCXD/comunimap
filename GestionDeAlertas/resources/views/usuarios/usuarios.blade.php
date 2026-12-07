@@ -148,6 +148,10 @@
 
                                                 <td>
 
+                                                    @php
+                                                        $edadValida = $usuario->fechaNacimiento && $usuario->fechaNacimiento <= now('America/La_Paz')->subYearsNoOverflow(18)->toDateString();
+                                                    @endphp
+                                                    @if($edadValida)
                                                     <a href="/usuarios/activar/{{ $usuario->idUsuario }}"
                                                         class="btn btn-success btn-sm">
 
@@ -156,6 +160,10 @@
                                                         Activar
 
                                                     </a>
+                                                    @else
+                                                        <button type="button" disabled class="btn btn-secondary btn-sm" title="Debe tener al menos 18 años">Activar</button>
+                                                        <small class="d-block text-danger">Edad mínima: 18 años</small>
+                                                    @endif
 
                                                     @if($usuario->rol === 'Usuario')
                                                         <form action="{{ route('usuarios.codigo-recuperacion', ['id' => $usuario->idUsuario]) }}" method="POST" class="d-inline-block" onsubmit="return confirm('¿Ya verificaste presencialmente la identidad de este vecino? El código anterior quedará invalidado.');">
@@ -175,6 +183,13 @@
                                                         Revisar
 
                                                     </a>
+
+                                                    @if($usuario->rol === 'Usuario' && $usuario->estado === 'Inactivo')
+                                                        <form method="POST" action="{{ route('usuarios.rechazar', ['id'=>$usuario->idUsuario]) }}" class="d-inline-block" onsubmit="return confirm('¿Rechazar y eliminar esta solicitud pendiente?');">
+                                                            @csrf
+                                                            <button type="submit" class="btn btn-danger btn-sm"><i class="fa fa-times"></i> Rechazar</button>
+                                                        </form>
+                                                    @endif
 
                                                 </td>
 

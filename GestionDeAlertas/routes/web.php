@@ -224,3 +224,5 @@ Route::post('/documentos/descargar', [DocumentoFormalController::class, 'descarg
 // Borrador opcional con IA: solo administración; límite de 5 solicitudes por minuto.
 Route::post('/documentos/borrador-ia', [DocumentoFormalController::class, 'generarBorrador'])
     ->middleware('throttle:5,1')->name('documentos.borrador-ia');
+
+Route::post('/usuarios/rechazar/{id}', [UsuariosController::class, 'rechazar'])->whereNumber('id')->name('usuarios.rechazar');

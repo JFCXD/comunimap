@@ -30,7 +30,7 @@
         <div class="mb-3">
             <label for="cm-reg-nacimiento" class="form-label">Fecha de nacimiento</label>
             <input id="cm-reg-nacimiento" type="date" name="fechaNacimiento" class="form-control"
-                value="{{ old('fechaNacimiento') }}" max="{{ date('Y-m-d') }}" required>
+                value="{{ old('fechaNacimiento') }}" max="{{ now('America/La_Paz')->subYearsNoOverflow(18)->toDateString() }}" required>
             <small class="form-text text-muted">La edad se calcula automáticamente a partir de esta fecha.</small>
         </div>
         <div class="mb-3">
