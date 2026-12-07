@@ -795,6 +795,116 @@ class ReportesController extends Controller
             $tipo === 'grupo' ? 'Caso colectivo solucionado y documentado.' : 'Reporte solucionado y documentado.');
     }
 
+    public function guardarSolucionDesdeApi(Request $request, $id)
+    {
+        // Reutiliza la conexión interna existente entre API y Laravel.
+        $secreto = (string) config('services.comunimap.image_upload_secret', '');
+        if (strlen($secreto) < 32 || !hash_equals($secreto, (string)$request->header('X-Comunimap-Image-Secret', ''))) {
+            return response()->json(['success'=>false,'message'=>'Acceso no autorizado.'], 403);
+        }
+        $admin = filter_var($request->input('idAdministrador'), FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
+        if (!$admin || !DB::table('usuarios')->where('idUsuario', $admin)->where('rol', 'Administrador')->where('estado', 'Activo')->exists()) {
+            return response()->json(['success'=>false,'message'=>'Administrador no disponible.'], 403);
+        }
+
+        $datos = $request->validate([
+            'tipo' => ['required', 'in:individual,grupo'],
+            'idsReportes' => ['required', 'array', 'min:1'],
+            'idsReportes.*' => ['required', 'integer', 'min:1', 'distinct'],
+            'explicacion' => ['required', 'string', 'min:15', 'max:10000'],
+            'responsable' => ['nullable', 'string', 'max:180'],
+            'foto_despues' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:6144'],
+            'anexos' => ['nullable', 'array', 'max:5'],
+            'anexos.*' => ['file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:6144'],
+        ]);
+        $tipo = $datos['tipo'];
+        $archivosGuardados = [];
+        try {
+            // Almacenar evidencias antes de la transacción y limpiarlas si falla.
+            $rutaFoto = $request->file('foto_despues')->store('soluciones', 'public');
+            if (!$rutaFoto) throw new \RuntimeException('No pudo guardarse la fotografía posterior.');
+            $archivosGuardados[] = $rutaFoto;
+            $anexos = [];
+            foreach ($request->file('anexos', []) as $archivo) {
+                $ruta = $archivo->store('soluciones/anexos', 'public');
+                if (!$ruta) throw new \RuntimeException('No pudo guardarse un anexo.');
+                $archivosGuardados[] = $ruta;
+                $anexos[] = ['nombre' => mb_substr($archivo->getClientOriginalName(), 0, 180), 'ruta' => $ruta];
+            }
+
+            $resultado = DB::transaction(function () use ($id, $tipo, $datos, $rutaFoto, $anexos, $admin) {
+                $todos = $this->consultarReportes(true);
+                $ids = [(int)$id];
+                if ($tipo === 'grupo') {
+                    $grupo = collect($this->agruparCasos($todos))
+                        ->first(fn ($g) => (int)$g['idReporte'] === (int)$id);
+                    if (!$grupo || count($grupo['idsReportes']) < 2) {
+                        throw ValidationException::withMessages([
+                            'grupo' => 'El grupo cambió; vuelve a abrirlo antes de registrar el cierre.'
+                        ]);
+                    }
+                    $ids = $grupo['idsReportes'];
+                }
+                $esperados = array_map('intval', $datos['idsReportes']);
+                $actuales = array_map('intval', $ids);
+                sort($esperados);
+                sort($actuales);
+                if ($esperados !== $actuales) {
+                    throw ValidationException::withMessages(['grupo'=>'Los integrantes cambiaron. Actualiza los reportes.']);
+                }
+                if ($tipo === 'individual') {
+                    foreach ($this->agruparCasos($todos) as $colectivo) {
+                        if (in_array((int)$id, array_map('intval', $colectivo['idsReportes']), true)) {
+                            throw ValidationException::withMessages(['grupo'=>'Este reporte pertenece a un colectivo activo.']);
+                        }
+                    }
+                }
+                $mapa = collect($todos)->keyBy('idReporte');
+                foreach ($ids as $rid) {
+                    $anterior = $mapa->get($rid);
+                    if (!$anterior || $this->estaSolucionado($anterior->estado)) {
+                        throw ValidationException::withMessages([
+                            'reporte' => 'Uno de los reportes ya está solucionado o no existe.'
+                        ]);
+                    }
+                }
+                if (DB::table('solucion_reporte')->whereIn('reporte_id', $ids)->exists()) {
+                    throw ValidationException::withMessages([
+                        'reporte' => 'Ya se registró una solución para este caso.'
+                    ]);
+                }
+                $solucionId = DB::table('soluciones_documentadas')->insertGetId([
+                    'reporte_representativo' => (int)$id,
+                    'reportes_ids' => json_encode(array_values($ids)),
+                    'explicacion' => trim($datos['explicacion']),
+                    'responsable' => trim((string)($datos['responsable'] ?? '')) ?: null,
+                    'foto_despues' => $rutaFoto,
+                    'anexos' => json_encode($anexos, JSON_UNESCAPED_UNICODE),
+                    'registrado_por' => (int)$admin,
+                    'created_at' => now(),
+                ]);
+                foreach ($ids as $rid) {
+                    DB::table('solucion_reporte')->insert([
+                        'solucion_id' => $solucionId, 'reporte_id' => (int)$rid
+                    ]);
+                }
+                DB::table('reportes')->whereIn('idReporte', $ids)->update(['estado'=>'Solucionado']);
+                $avisos = [];
+                foreach ($ids as $rid) {
+                    $notificacion = $this->registrarNotificacionEstado($mapa->get($rid), 'Solucionado');
+                    if ($notificacion !== null) $avisos[] = $notificacion;
+                }
+                return ['idSolucion'=>(string)$solucionId, 'idsReportes'=>array_values(array_map('intval', $ids)), 'avisos'=>$avisos];
+            }, 3);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($archivosGuardados);
+            throw $e;
+        }
+
+        $this->enviarPushNotificaciones($resultado['avisos']);
+        return response()->json(['success'=>true, 'message'=>'Solución registrada correctamente.', 'idSolucion'=>$resultado['idSolucion'], 'idsReportes'=>$resultado['idsReportes']], 201);
+    }
+
     /*
     |--------------------------------------------------------------------------
     | NOTIFICACIONES INTERNAS POR CAMBIO DE ESTADO
