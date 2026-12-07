@@ -712,14 +712,73 @@ class ReportesController extends Controller
         if (!Session::has('idUsuario')) return redirect('/login');
         if (Session::get('rol') !== 'Administrador') abort(403);
 
-        $datos = $request->validate([
+        $resultado = $this->registrarSolucionCompartida($request, (int)$id, (int)Session::get('idUsuario'), false);
+        return redirect()->route('solucionados.index')->with('success',
+            $resultado['tipo'] === 'grupo' ? 'Caso colectivo solucionado y documentado.' : 'Reporte solucionado y documentado.');
+    }
+
+    public function guardarSolucionAndroid(Request $request, $id)
+    {
+        $secreto = (string) config('services.comunimap.api_secret', '');
+        if (strlen($secreto) < 32) {
+            return response()->json(['success' => false, 'message' => 'Servicio de soluciones no configurado.'], 503);
+        }
+        $admin = $this->validarTokenSoluciones($request->bearerToken(), $secreto);
+        if ($admin === null) {
+            return response()->json(['success' => false, 'message' => 'Sesión no válida o caducada.'], 401);
+        }
+        $usuario = DB::table('usuarios')->where('idUsuario', $admin)->first();
+        if (!$usuario || strcasecmp(trim((string)$usuario->rol), 'Administrador') !== 0 ||
+            strcasecmp(trim((string)$usuario->estado), 'Activo') !== 0) {
+            return response()->json(['success' => false, 'message' => 'No tienes permisos para esta operación.'], 403);
+        }
+        try {
+            $resultado = $this->registrarSolucionCompartida($request, (int)$id, $admin, true);
+            return response()->json(['success' => true, 'message' => 'Solución registrada correctamente.',
+                'idSolucion' => (string)$resultado['idSolucion'], 'idsReportes' => $resultado['idsReportes']], 201);
+        } catch (ValidationException $e) {
+            $errores = $e->errors();
+            $conflicto = isset($errores['grupo']) || isset($errores['reporte']);
+            return response()->json(['success' => false, 'message' => $conflicto ?
+                'El caso cambió. Actualiza los reportes antes de continuar.' : 'Revisa los datos de la solución.',
+                'errors' => $errores], $conflicto ? 409 : 422);
+        }
+    }
+
+    private function validarTokenSoluciones(?string $token, string $secreto): ?int
+    {
+        if (!$token || strlen($token) > 4096 ||
+            !preg_match('/^([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/D', $token, $partes)) return null;
+        $firma = rtrim(strtr(base64_encode(hash_hmac('sha256', $partes[1], $secreto, true)), '+/', '-_'), '=');
+        if (!hash_equals($firma, $partes[2])) return null;
+        $json = base64_decode(strtr($partes[1], '-_', '+/'), true);
+        if ($json === false) return null;
+        $datos = json_decode($json, true);
+        if (!is_array($datos)) return null;
+        $id = $datos['idUsuario'] ?? null;
+        $emitido = $datos['emitido'] ?? null;
+        $expira = $datos['expira'] ?? null;
+        $ahora = time();
+        if (!is_int($id) || !is_int($emitido) || !is_int($expira) || $id <= 0 ||
+            $emitido > $ahora || $expira <= $ahora || $expira <= $emitido || ($expira - $emitido) > 43200) return null;
+        return $id;
+    }
+
+    private function registrarSolucionCompartida(Request $request, int $id, int $admin, bool $desdeAndroid): array
+    {
+        $reglas = [
             'tipo' => ['required', 'in:individual,grupo'],
             'explicacion' => ['required', 'string', 'min:15', 'max:10000'],
             'responsable' => ['nullable', 'string', 'max:180'],
             'foto_despues' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:6144'],
             'anexos' => ['nullable', 'array', 'max:5'],
             'anexos.*' => ['file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:6144'],
-        ]);
+        ];
+        if ($desdeAndroid) {
+            $reglas['idsReportes'] = ['required', 'array', 'min:1'];
+            $reglas['idsReportes.*'] = ['required', 'integer', 'min:1', 'distinct'];
+        }
+        $datos = $request->validate($reglas);
         $tipo = $datos['tipo'];
         $archivosGuardados = [];
         try {
@@ -735,7 +794,7 @@ class ReportesController extends Controller
                 $anexos[] = ['nombre' => mb_substr($archivo->getClientOriginalName(), 0, 180), 'ruta' => $ruta];
             }
 
-            $notificaciones = DB::transaction(function () use ($id, $tipo, $datos, $rutaFoto, $anexos) {
+            $resultado = DB::transaction(function () use ($id, $tipo, $datos, $rutaFoto, $anexos, $admin, $desdeAndroid) {
                 $todos = $this->consultarReportes(true);
                 $ids = [(int)$id];
                 if ($tipo === 'grupo') {
@@ -747,6 +806,22 @@ class ReportesController extends Controller
                         ]);
                     }
                     $ids = $grupo['idsReportes'];
+                }
+                if ($desdeAndroid) {
+                    $esperados = array_map('intval', $datos['idsReportes']);
+                    $actuales = array_map('intval', $ids);
+                    sort($esperados);
+                    sort($actuales);
+                    if ($esperados !== $actuales) {
+                        throw ValidationException::withMessages(['grupo' => 'Los integrantes cambiaron. Actualiza el caso antes de solucionarlo.']);
+                    }
+                    if ($tipo === 'individual') {
+                        foreach ($this->agruparCasos($todos) as $grupoActivo) {
+                            if (in_array($id, array_map('intval', $grupoActivo['idsReportes']), true)) {
+                                throw ValidationException::withMessages(['grupo' => 'Este reporte pertenece a un colectivo activo.']);
+                            }
+                        }
+                    }
                 }
                 $mapa = collect($todos)->keyBy('idReporte');
                 foreach ($ids as $rid) {
@@ -769,7 +844,7 @@ class ReportesController extends Controller
                     'responsable' => trim((string)($datos['responsable'] ?? '')) ?: null,
                     'foto_despues' => $rutaFoto,
                     'anexos' => json_encode($anexos, JSON_UNESCAPED_UNICODE),
-                    'registrado_por' => (int)Session::get('idUsuario'),
+                    'registrado_por' => $admin,
                     'created_at' => now(),
                 ]);
                 foreach ($ids as $rid) {
@@ -783,16 +858,15 @@ class ReportesController extends Controller
                     $notificacion = $this->registrarNotificacionEstado($mapa->get($rid), 'Solucionado');
                     if ($notificacion !== null) $avisos[] = $notificacion;
                 }
-                return $avisos;
+                return ['idSolucion' => $solucionId, 'idsReportes' => array_values(array_map('intval', $ids)), 'notificaciones' => $avisos, 'tipo' => $tipo];
             }, 3);
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Storage::disk('public')->delete($archivosGuardados);
             throw $e;
         }
 
-        $this->enviarPushNotificaciones($notificaciones);
-        return redirect()->route('solucionados.index')->with('success',
-            $tipo === 'grupo' ? 'Caso colectivo solucionado y documentado.' : 'Reporte solucionado y documentado.');
+        $this->enviarPushNotificaciones($resultado['notificaciones']);
+        return $resultado;
     }
 
     /*
