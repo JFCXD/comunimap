@@ -14,7 +14,7 @@
     <title> Gestión Alerta de Problemas Comunitarios</title>
     <link rel="canonical" href="#/templates/ample-admin-lite/" />
     <!-- Favicon icon -->
-    <link rel="icon" type="image/png" sizes="16x16" href="{{ secure_asset('ample/plugins/images/favicon.png') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ secure_asset('favicon-comunimap.svg') }}">
     <!-- Custom CSS -->
     <link rel="stylesheet" href="{{ secure_asset('ample/plugins/bower_components/chartist/dist/chartist.min.css') }}">
 
