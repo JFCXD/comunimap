@@ -6,6 +6,7 @@
     <meta name="description" content="@yield('descripcion', 'Información pública de ComuniMap, plataforma de gestión comunitaria.')">
     <meta name="robots" content="index,follow">
     <title>@yield('titulo') | ComuniMap</title>
+    <link rel="icon" type="image/svg+xml" href="{{ secure_asset('favicon-comunimap.svg') }}">
     <link rel="canonical" href="{{ url()->current() }}">
     <style>
         :root {color-scheme:light;--navy:#122b4b;--blue:#2563eb;--muted:#53657e;--bg:#f3f6fb}
