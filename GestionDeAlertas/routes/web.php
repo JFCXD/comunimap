@@ -210,6 +210,8 @@ Route::post('/comunidad/imagen/subir', [ImagenComunidadController::class, 'subir
 Route::get('/cartas', [ModulosSeguimientoController::class, 'cartas'])->name('cartas.index');
 Route::get('/cartas/colectivos/{id}/preparar', [ModulosSeguimientoController::class, 'prepararCartaColectiva'])->whereNumber('id')->name('cartas.colectiva.preparar');
 Route::get('/solucionados', [ModulosSeguimientoController::class, 'solucionados'])->name('solucionados.index');
+// Edición documental temporal (retirar tras la revisión final).
+Route::post('/solucionados/{id}/editar-temporal', [ModulosSeguimientoController::class, 'editarSolucionTemporal'])->whereNumber('id')->name('solucionados.editar-temporal');
 
 // FASE 2: archivo documental. Las acciones POST nunca alteran reportes.
 Route::post('/cartas/borradores/guardar', [CartasArchivoController::class, 'guardarBorrador'])->name('cartas.guardar');

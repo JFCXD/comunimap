@@ -56,7 +56,7 @@
               @else {{ trim($r->usuario.' '.($r->apellido ?? '')) }} @endif
             </td>
             <td class="small">{{ $r->fechaCreacion }}</td>
-            <td><button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#cmSolDetalle{{ $r->idReporte }}" aria-label="Ver detalle de solución del reporte {{ $r->idReporte }}"><i class="fa-solid fa-eye"></i> Detalle</button></td>
+            <td><button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#cmSolDetalle{{ $r->idReporte }}" aria-label="Ver detalle de solución del reporte {{ $r->idReporte }}"><i class="fa-solid fa-eye"></i> Detalle</button> <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#cmSolEditar{{ $r->idReporte }}"><i class="fa-solid fa-pen"></i> Editar solución</button></td>
           </tr>
         @empty
           <tr><td colspan="7" class="text-center text-muted py-4">No hay reportes solucionados que coincidan con los filtros.</td></tr>
@@ -179,6 +179,27 @@
       <a class="btn btn-outline-primary" href="{{ route('reportes.ver',['id'=>$r->idReporte]) }}">Ver reporte original</a>
       <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
     </div>
+  </div></div>
+</div>
+<div class="modal fade" id="cmSolEditar{{ $r->idReporte }}" tabindex="-1" aria-labelledby="cmSolEditarTitulo{{ $r->idReporte }}" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+    <form method="POST" enctype="multipart/form-data" action="{{ route('solucionados.editar-temporal',['id'=>$r->idReporte]) }}">
+      @csrf
+      <div class="modal-header"><h5 class="modal-title" id="cmSolEditarTitulo{{ $r->idReporte }}">Editar solución #{{ $r->idReporte }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+      <div class="modal-body">
+        @if(count($idsDelCaso)>1)<div class="alert alert-info small">Los cambios se aplicarán a la solución compartida de los {{ count($idsDelCaso) }} reportes vinculados.</div>@endif
+        @if(!$solucion)<div class="alert alert-info small">Caso histórico: se registrará la documentación ahora, sin modificar la fecha original del reporte.</div>@endif
+        <div class="mb-3">
+          <label class="form-label" for="cmSolFoto{{ $r->idReporte }}">Fotografía de la solución</label>
+          @if($solucion && $solucion->foto_despues)<div class="mb-2"><img src="{{ asset('storage/'.$solucion->foto_despues) }}" alt="Fotografía actual" class="img-fluid rounded" style="max-height:180px;object-fit:contain"></div>@endif
+          <input type="file" class="form-control" name="foto_despues" id="cmSolFoto{{ $r->idReporte }}" accept="image/jpeg,image/png,image/webp" @if(!$solucion) required @endif>
+          <small class="text-muted">JPG, PNG o WEBP, máximo 6 MB. {{ $solucion ? 'Si no eliges otra imagen, se conserva la actual.' : 'Adjunta evidencia real del trabajo realizado.' }}</small>
+        </div>
+        <div class="mb-3"><label class="form-label" for="cmSolExp{{ $r->idReporte }}">Explicación de la solución</label><textarea class="form-control" name="explicacion" id="cmSolExp{{ $r->idReporte }}" rows="5" minlength="15" maxlength="10000" required>{{ $solucion->explicacion ?? '' }}</textarea></div>
+        <div class="mb-3"><label class="form-label" for="cmSolResp{{ $r->idReporte }}">Responsable de atención (opcional)</label><input class="form-control" name="responsable" id="cmSolResp{{ $r->idReporte }}" maxlength="180" value="{{ $solucion->responsable ?? '' }}"></div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-primary">Guardar cambios</button></div>
+    </form>
   </div></div>
 </div>
 @endforeach

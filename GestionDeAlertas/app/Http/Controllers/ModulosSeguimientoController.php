@@ -201,4 +201,53 @@ class ModulosSeguimientoController extends Controller
         })->values();
         return view('seguimiento.solucionados', $data);
     }
+
+    // Herramienta temporal de corrección documental: no cambia estados ni reportes originales.
+    public function editarSolucionTemporal(Request $request, int $id)
+    {
+        if ($respuesta = $this->soloAdministrador()) return $respuesta;
+        $datos = $request->validate([
+            'explicacion' => ['required','string','min:15','max:10000'],
+            'responsable' => ['nullable','string','max:180'],
+            'foto_despues' => ['nullable','image','mimes:jpg,jpeg,png,webp','max:6144'],
+        ]);
+        $rutaNueva = null;
+        try {
+            DB::transaction(function () use ($request, $datos, $id, &$rutaNueva) {
+                $reporte = DB::table('reportes')->where('idReporte', $id)->lockForUpdate()->first();
+                abort_unless($reporte && in_array(strtolower(trim($reporte->estado)), ['solucionado','resuelto'], true), 404);
+                $vinculo = DB::table('solucion_reporte')->where('reporte_id', $id)->first();
+                $solucion = $vinculo ? DB::table('soluciones_documentadas')->where('id', $vinculo->solucion_id)->lockForUpdate()->first() : null;
+                abort_if($vinculo && !$solucion, 409);
+                if (!$solucion && !$request->hasFile('foto_despues')) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['foto_despues'=>'Adjunta una fotografía real de la solución para documentar este reporte.']);
+                }
+                $cambios = [
+                    'explicacion' => trim($datos['explicacion']),
+                    'responsable' => isset($datos['responsable']) ? trim($datos['responsable']) : null,
+                ];
+                if ($request->hasFile('foto_despues')) {
+                    $rutaNueva = $request->file('foto_despues')->store('soluciones', 'public');
+                    if (!$rutaNueva) throw new \RuntimeException('No se pudo guardar la imagen.');
+                    $cambios['foto_despues'] = $rutaNueva;
+                }
+                if ($solucion) {
+                    DB::table('soluciones_documentadas')->where('id', $solucion->id)->update($cambios);
+                } else {
+                    $idSolucion = DB::table('soluciones_documentadas')->insertGetId($cambios + [
+                        'reporte_representativo' => $id,
+                        'reportes_ids' => json_encode([$id]),
+                        'anexos' => json_encode([]),
+                        'registrado_por' => (int)Session::get('idUsuario'),
+                        'created_at' => now(),
+                    ]);
+                    DB::table('solucion_reporte')->insert(['solucion_id'=>$idSolucion,'reporte_id'=>$id]);
+                }
+            });
+        } catch (\Throwable $e) {
+            if ($rutaNueva) \Illuminate\Support\Facades\Storage::disk('public')->delete($rutaNueva);
+            throw $e;
+        }
+        return redirect()->route('solucionados.index')->with('success','Documentación de la solución actualizada correctamente.');
+    }
 }
