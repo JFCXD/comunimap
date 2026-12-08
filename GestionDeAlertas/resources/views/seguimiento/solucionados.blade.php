@@ -48,7 +48,7 @@
             </td>
             <td>{{ $r->categoria }}</td>
             <td><span class="badge bg-success">Solucionado</span>
-              @if($solucionFila)<div><small class="text-success">Con evidencia de cierre</small></div>@else<div><small class="text-muted">Histórico sin evidencia nueva</small></div>@endif
+              @if($solucionFila)<div><small class="text-success">Con evidencia de cierre</small></div>@else<div><small class="text-muted">Sin evidencia de cierre</small></div>@endif
             </td>
             <td>@if($r->imagen)<img src="{{ asset('storage/'.$r->imagen) }}" alt="Fotografía inicial del reporte" style="height:54px;width:65px;object-fit:cover;border-radius:7px">@else<span class="text-muted small">Sin foto</span>@endif</td>
             <td>
@@ -65,7 +65,7 @@
       </table></div>
       <div class="alert alert-info mb-0 mt-2 small">
         <i class="fa-solid fa-circle-info me-1" aria-hidden="true"></i>
-        Los reportes solucionados antes de esta mejora siguen disponibles como históricos. Los nuevos cierres web exigen explicación y fotografía posterior.
+        Los reportes solucionados permanecen disponibles para consulta. Los casos sin evidencia de cierre se identifican en el listado.
       </div>
     </div></div>
   </div>
@@ -118,7 +118,7 @@
               <img class="img-fluid rounded" src="{{ asset('storage/'.$solucion->foto_despues) }}" alt="Fotografía posterior de la solución" style="max-height:250px;object-fit:contain">
             </a>
           @else
-            <p class="small text-muted mb-0">Caso histórico: la evidencia posterior no era obligatoria cuando se solucionó.</p>
+            <p class="small text-muted mb-0">No se dispone de evidencia fotográfica del cierre.</p>
           @endif
         </div></div>
       </div>
@@ -171,7 +171,7 @@
             <p class="small text-muted mb-0">No se adjuntaron archivos adicionales.</p>
           @endforelse
         @else
-          <p class="small text-muted mb-0">Este reporte se solucionó antes de habilitar las evidencias. No se inventan explicaciones ni fechas de cierre.</p>
+          <p class="small text-muted mb-0">No se registraron detalles de la solución.</p>
         @endif
       </div>
     </div>
