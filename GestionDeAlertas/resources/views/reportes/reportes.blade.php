@@ -501,7 +501,7 @@
                                                 @if(session('rol') == 'Administrador')
                                                     <form method="POST"
                                                         action="{{ route('reportes.estado.individual', ['id' => $reporte->idReporte]) }}"
-                                                        class="mt-2 d-flex align-items-center gap-1 flex-wrap"
+                                                        class="mt-2 mb-0" style="min-width:155px;"
                                                         aria-label="Cambiar estado del reporte {{ $reporte->idReporte }}">
                                                         @csrf
                                                         <select name="estado" class="form-select form-select-sm"
@@ -510,18 +510,20 @@
                                                             <option value="Pendiente" {{ $reporte->estado === 'Pendiente' ? 'selected' : '' }}>Pendiente</option>
                                                             <option value="En Proceso" {{ $reporte->estado === 'En Proceso' ? 'selected' : '' }}>En Proceso</option>
                                                         </select>
+                                                        <div class="d-flex align-items-center gap-1 mt-2" style="white-space:nowrap;">
                                                         <button type="submit" class="btn btn-outline-primary btn-sm"
                                                             title="Guardar nuevo estado del reporte"
                                                             aria-label="Guardar estado del reporte {{ $reporte->idReporte }}">
                                                             <i class="fa fa-save" aria-hidden="true"></i>
                                                         </button>
-                                                    </form>
                                                     @if(!$grupoReportes['historial'])
                                                         <a href="{{ route('soluciones.preparar', ['id' => $reporte->idReporte, 'tipo' => 'individual']) }}"
-                                                           class="btn btn-outline-success btn-sm mt-1">
+                                                           class="btn btn-outline-success btn-sm">
                                                             <i class="fa-solid fa-camera me-1"></i> Registrar solución
                                                         </a>
                                                     @endif
+                                                        </div>
+                                                    </form>
                                                 @endif
 
                                             </td>
@@ -553,9 +555,9 @@
                                             <td>
 
                                                 <a href="{{ route('reportes.ver', ['id' => $reporte->idReporte]) }}"
-                                                    class="btn btn-primary btn-sm" title="Ver detalles del reporte"
+                                                    class="btn btn-outline-primary btn-sm text-nowrap" title="Ver detalles del reporte"
                                                     aria-label="Ver detalles del reporte {{ $reporte->idReporte }}">
-                                                    <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                                                    <i class="fa-solid fa-eye me-1" aria-hidden="true"></i> Detalle
                                                 </a>
 
 
