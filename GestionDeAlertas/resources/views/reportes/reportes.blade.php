@@ -34,12 +34,6 @@
                     </div>
                     <div class="col-md-5 text-md-end">
                         @if(session('rol') == 'Administrador')
-                            <a href="{{ route('cartas.index') }}" class="btn btn-outline-primary me-2">
-                                <i class="fa-solid fa-file-lines me-1"></i> Ver Cartas
-                            </a>
-                            <a href="{{ route('solucionados.index') }}" class="btn btn-outline-success me-2">
-                                <i class="fa-solid fa-check-circle me-1"></i> Ver Solucionados
-                            </a>
                             <a href="/reportes/pdf-todos" target="_blank" class="btn btn-primary">
                                 <i class="fa fa-file-pdf me-1"></i> Exportar todos
                             </a>
