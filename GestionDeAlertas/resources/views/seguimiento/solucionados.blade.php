@@ -56,7 +56,7 @@
               @else {{ trim($r->usuario.' '.($r->apellido ?? '')) }} @endif
             </td>
             <td class="small">{{ $r->fechaCreacion }}</td>
-            <td><button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#cmSolDetalle{{ $r->idReporte }}" aria-label="Ver detalle de solución del reporte {{ $r->idReporte }}"><i class="fa-solid fa-eye"></i> Detalle</button> <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#cmSolEditar{{ $r->idReporte }}"><i class="fa-solid fa-pen"></i> Editar solución</button></td>
+            <td><button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#cmSolDetalle{{ $r->idReporte }}" aria-label="Ver detalle de solución del reporte {{ $r->idReporte }}"><i class="fa-solid fa-eye"></i> Detalle</button> <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#cmSolEditar{{ $r->idReporte }}"><i class="fa-solid fa-pen"></i> Editar solución</button> <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#cmSolBorrar{{ $r->idReporte }}"><i class="fa-solid fa-trash"></i> Borrar</button></td>
           </tr>
         @empty
           <tr><td colspan="7" class="text-center text-muted py-4">No hay reportes solucionados que coincidan con los filtros.</td></tr>
@@ -200,6 +200,25 @@
       </div>
       <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-primary">Guardar cambios</button></div>
     </form>
+  </div></div>
+</div>
+<div class="modal fade" id="cmSolBorrar{{ $r->idReporte }}" tabindex="-1" aria-labelledby="cmSolBorrarTitulo{{ $r->idReporte }}" aria-hidden="true">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title" id="cmSolBorrarTitulo{{ $r->idReporte }}">Borrar reporte solucionado</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+    <div class="modal-body">
+      <p>Esta acción elimina definitivamente el reporte seleccionado y sus notificaciones de la base de datos. También dejará de aparecer en Android y estadísticas.</p>
+      @if(count($idsDelCaso)>1)<p class="small text-muted">Selecciona únicamente el integrante que deseas borrar. La solución y los demás reportes se conservarán.</p>@endif
+      <p class="small text-muted">No se permite borrar reportes vinculados a cartas.</p>
+      @foreach($idsDelCaso as $idBorrar)
+        <form class="d-flex align-items-center justify-content-between gap-2 border rounded p-2 mb-2" method="POST" action="{{ route('solucionados.borrar-temporal',['id'=>(int)$idBorrar]) }}" onsubmit="return confirm('¿Eliminar definitivamente el reporte #{{ (int)$idBorrar }}?');">
+          @csrf
+          <input type="hidden" name="confirmar" value="1">
+          <a href="{{ route('reportes.ver',['id'=>(int)$idBorrar]) }}" target="_blank" rel="noopener">Reporte #{{ (int)$idBorrar }}</a>
+          <button class="btn btn-danger btn-sm" type="submit">Borrar #{{ (int)$idBorrar }}</button>
+        </form>
+      @endforeach
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button></div>
   </div></div>
 </div>
 @endforeach

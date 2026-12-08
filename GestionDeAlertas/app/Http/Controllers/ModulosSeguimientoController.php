@@ -250,4 +250,46 @@ class ModulosSeguimientoController extends Controller
         }
         return redirect()->route('solucionados.index')->with('success','Documentación de la solución actualizada correctamente.');
     }
+
+    // Herramienta temporal: elimina únicamente el reporte seleccionado.
+    public function borrarSolucionadoTemporal(Request $request, int $id)
+    {
+        if ($respuesta = $this->soloAdministrador()) return $respuesta;
+        $request->validate(['confirmar' => ['required','accepted']]);
+        try {
+            DB::transaction(function () use ($id) {
+                $reporte = DB::table('reportes')->where('idReporte', $id)->lockForUpdate()->first();
+                abort_unless($reporte && in_array(strtolower(trim($reporte->estado)), ['solucionado','resuelto'], true), 404);
+                foreach (DB::table('cartas_documentos')->select('reportes_json')->cursor() as $carta) {
+                    $ids = json_decode($carta->reportes_json, true);
+                    if (!is_array($ids) || in_array($id, array_map('intval', $ids), true)) {
+                        throw \Illuminate\Validation\ValidationException::withMessages(['borrar'=>'No se puede eliminar este reporte: hay una carta relacionada o datos de cartas que requieren revisión.']);
+                    }
+                }
+                $vinculo = DB::table('solucion_reporte')->where('reporte_id', $id)->first();
+                if ($vinculo) {
+                    $solucion = DB::table('soluciones_documentadas')->where('id', $vinculo->solucion_id)->lockForUpdate()->first();
+                    abort_unless($solucion, 409);
+                    $miembros = DB::table('solucion_reporte')->where('solucion_id', $solucion->id)->pluck('reporte_id')->map(fn($rid)=>(int)$rid)->all();
+                    $declarados = json_decode($solucion->reportes_ids, true);
+                    abort_unless(is_array($declarados) && !array_diff($miembros, array_map('intval',$declarados)) && !array_diff(array_map('intval',$declarados),$miembros), 409);
+                    $restantes = array_values(array_filter($miembros, fn($rid)=>$rid !== $id));
+                    DB::table('solucion_reporte')->where('solucion_id', $solucion->id)->where('reporte_id', $id)->delete();
+                    if ($restantes) {
+                        DB::table('soluciones_documentadas')->where('id', $solucion->id)->update([
+                            'reportes_ids'=>json_encode($restantes),
+                            'reporte_representativo'=>in_array((int)$solucion->reporte_representativo,$restantes,true) ? $solucion->reporte_representativo : $restantes[0],
+                        ]);
+                    } else {
+                        DB::table('soluciones_documentadas')->where('id', $solucion->id)->delete();
+                    }
+                }
+                DB::table('notificaciones')->where('idReporte', $id)->delete();
+                DB::table('reportes')->where('idReporte', $id)->delete();
+            });
+        } catch (\Illuminate\Database\QueryException $e) {
+            return redirect()->route('solucionados.index')->withErrors(['borrar'=>'No se pudo eliminar el reporte debido a datos relacionados. No se aplicaron cambios.']);
+        }
+        return redirect()->route('solucionados.index')->with('success', 'Reporte #'.$id.' eliminado correctamente.');
+    }
 }
