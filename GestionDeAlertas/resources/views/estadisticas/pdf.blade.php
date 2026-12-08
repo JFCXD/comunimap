@@ -9,7 +9,8 @@ body{font-family:DejaVu Sans,sans-serif;color:#263449;font-size:9px;margin:0}
 h1{font-size:18px;color:#153e6e;margin:0 0 6px;text-align:center}
 h2{font-size:12px;color:#0b4e89;margin:0 0 8px}
 p{margin:4px 0}
-.header{text-align:center;margin-bottom:13px}
+.header{text-align:center;margin-bottom:13px;position:relative;min-height:58px;padding:0 68px}
+.logo-otb{position:absolute;right:3px;top:0;width:56px;max-height:56px}
 .subtitle{font-size:9px;color:#58677a;line-height:1.5}
 .meta{background:#f0f6fc;padding:9px 11px;margin:9px 0 12px;border-left:4px solid #0b4e89;line-height:1.6}
 .panel{border:1px solid #d5dfe9;padding:12px 13px;margin-bottom:12px;page-break-inside:avoid}
@@ -50,7 +51,21 @@ tr:nth-child(even) td{background:#f6f9fc}
 </style>
 </head>
 <body>
+@php
+    $logoOtbPdf = null;
+    foreach (['logo-otb-compacto.jpg.base64', 'logo-otb-real.jpg.base64', 'logo-nuevo.jpg.base64', 'logo.jpg.base64'] as $archivoLogoOtb) {
+        $rutaLogoOtb = resource_path('otb-documentos/'.$archivoLogoOtb);
+        if (!is_readable($rutaLogoOtb)) continue;
+        $contenidoLogoOtb = trim(file_get_contents($rutaLogoOtb));
+        $bytesLogoOtb = base64_decode($contenidoLogoOtb, true);
+        if ($bytesLogoOtb !== false && substr($bytesLogoOtb, 0, 2) === "\xFF\xD8") {
+            $logoOtbPdf = 'data:image/jpeg;base64,'.$contenidoLogoOtb;
+            break;
+        }
+    }
+@endphp
 <div class="header">
+@if($logoOtbPdf)<img class="logo-otb" src="{{ $logoOtbPdf }}" alt="Logo OTB Universitario Alto">@endif
 <h1>ComuniMap - Resumen estadístico comunitario</h1>
 <p class="subtitle">Informe de gestión y seguimiento de incidencias de la comunidad.<br>Datos obtenidos de los reportes registrados en el sistema.</p>
 </div>
