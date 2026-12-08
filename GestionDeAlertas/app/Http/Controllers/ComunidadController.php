@@ -10,6 +10,7 @@ use Illuminate\Validation\ValidationException;
 
 class ComunidadController extends Controller
 {
+    // DEFENSA: Recupera el usuario de sesión únicamente si está activo.
     private function usuario()
     {
         if (!Session::has('idUsuario')) {
@@ -19,6 +20,7 @@ class ComunidadController extends Controller
             ->where('estado', 'Activo')->first();
     }
 
+    // DEFENSA: Comprueba el rol necesario para administrar publicaciones.
     private function administrador($usuario): bool
     {
         return $usuario && $usuario->rol === 'Administrador';
@@ -29,6 +31,7 @@ class ComunidadController extends Controller
      * Usa el secreto compartido de Railway, sin revelar credenciales a Android.
      * Los errores de FCM no cancelan la publicación.
      */
+    // DEFENSA: Solicita a la API el envío push de una publicación guardada.
     private function avisarPublicacion(int $idPublicacion): void
     {
         $secreto = (string) config('services.comunimap.web_push_secret', '');
@@ -56,6 +59,7 @@ class ComunidadController extends Controller
         }
     }
 
+    // DEFENSA: Consulta el muro de comunidad y prepara las publicaciones según el rol.
     public function index(Request $request)
     {
         $usuario = $this->usuario();
@@ -90,6 +94,7 @@ class ComunidadController extends Controller
         return view('comunidad.comunidad', compact('publicaciones', 'opciones', 'misVotos', 'admin'));
     }
 
+    // DEFENSA: Valida y crea publicaciones, actividades o encuestas desde administración.
     public function guardar(Request $request)
     {
         $usuario = $this->usuario();
@@ -165,6 +170,7 @@ class ComunidadController extends Controller
         return redirect('/comunidad')->with('success', 'Publicación guardada correctamente.');
     }
 
+    // DEFENSA: Valida y actualiza una publicación existente.
     public function actualizar(Request $request, $id)
     {
         $usuario = $this->usuario();
@@ -221,6 +227,7 @@ class ComunidadController extends Controller
         return redirect('/comunidad#publicacion-'.$id)->with('success', 'Publicación editada correctamente.');
     }
 
+    // DEFENSA: Cambia el estado editorial de la publicación.
     public function estado(Request $request, $id)
     {
         $usuario = $this->usuario();
@@ -250,6 +257,7 @@ class ComunidadController extends Controller
         return back()->with('success', 'Estado de la publicación actualizado.');
     }
 
+    // DEFENSA: Registra el voto del usuario en una opción de encuesta tras validar la solicitud.
     public function votar(Request $request, $id)
     {
         $usuario = $this->usuario();

@@ -20,6 +20,7 @@ class RecuperacionClaveController extends Controller
         return view('login.recuperar');
     }
 
+    // DEFENSA: Valida el correo y gestiona el envío de un enlace de recuperación sin revelar si existe la cuenta.
     public function solicitar(Request $request)
     {
         $datos = $request->validate(['email' => ['required', 'email', 'max:190']]);
@@ -129,6 +130,7 @@ class RecuperacionClaveController extends Controller
         return back()->with('success', self::MENSAJE);
     }
 
+    // DEFENSA: Comprueba la vigencia del enlace antes de mostrar el formulario de contraseña.
     public function formulario(int $id, string $token)
     {
         if (!$this->valido($id, $token, 'correo')) {
@@ -148,6 +150,7 @@ class RecuperacionClaveController extends Controller
         return view('login.codigo-recuperacion');
     }
 
+    // DEFENSA: Normaliza y verifica el código temporal de recuperación asistida.
     public function codigoVerificar(Request $request)
     {
         $datos = $request->validate([
@@ -170,6 +173,7 @@ class RecuperacionClaveController extends Controller
           ->header('Referrer-Policy', 'no-referrer');
     }
 
+    // DEFENSA: Valida el token y la nueva contraseña antes de actualizarla.
     public function cambiar(Request $request)
     {
         $datos = $request->validate([
@@ -218,6 +222,7 @@ class RecuperacionClaveController extends Controller
             'Contraseña actualizada. Inicia sesión con tu nueva contraseña.');
     }
 
+    // DEFENSA: Permite al administrador emitir un código temporal para un vecino activo tras verificar su identidad.
     public function emitirCodigo(Request $request, int $id)
     {
         abort_unless(Session::has('idUsuario') && Session::get('rol') === 'Administrador', 403);
@@ -252,6 +257,7 @@ class RecuperacionClaveController extends Controller
             ->with('usuario_recuperacion', $id);
     }
 
+    // DEFENSA: Comprueba el método, vencimiento y hash del token sin guardar el código en texto plano.
     private function valido(int $id, string $token, string $via): bool
     {
         $registro = DB::table('recuperaciones_clave')->where('idUsuario', $id)

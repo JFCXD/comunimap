@@ -7,11 +7,13 @@ use Illuminate\Support\Facades\DB;
 
 class RegistroController extends Controller
 {
+    // DEFENSA: Presenta el formulario de registro.
     public function index()
     {
         return view('registro.registro');
     }
 
+    // DEFENSA: Valida los datos, incluyendo la edad mínima de 18 años; evita correos duplicados y crea una cuenta pendiente de aprobación.
     public function guardar(Request $request)
     {
         $datos = $request->validate([

@@ -16,6 +16,7 @@ class ReportesController extends Controller
     | LISTADO DE REPORTES
     |--------------------------------------------------------------------------
     */
+    // DEFENSA: Prepara el listado de incidencias y separa casos colectivos e individuales; aplica los filtros de consulta.
     public function index(Request $request)
     {
         if (!Session::has('idUsuario')) {
@@ -151,6 +152,7 @@ class ReportesController extends Controller
     | CONSULTAR LOS REPORTES PARA AGRUPACIÓN
     |--------------------------------------------------------------------------
     */
+    // DEFENSA: Obtiene los reportes junto con sus categorías; el bloqueo opcional sirve para operaciones concurrentes.
     private function consultarReportes(
         bool $bloquear = false
     ): array {
@@ -193,6 +195,7 @@ class ReportesController extends Controller
     | DISTANCIA HAVERSINE EN METROS
     |--------------------------------------------------------------------------
     */
+    // DEFENSA: Calcula la distancia geográfica entre coordenadas mediante la fórmula de Haversine, en metros.
     private function calcularDistanciaMetros(
         float $latitud1,
         float $longitud1,
@@ -232,6 +235,7 @@ class ReportesController extends Controller
     | VALIDAR ESTADO SOLUCIONADO
     |--------------------------------------------------------------------------
     */
+    // DEFENSA: Normaliza el estado para identificar reportes cerrados.
     private function estaSolucionado(
         ?string $estado
     ): bool {
@@ -251,6 +255,7 @@ class ReportesController extends Controller
     | COMPARAR DOS REPORTES
     |--------------------------------------------------------------------------
     */
+    // DEFENSA: Evalúa las condiciones de coincidencia entre dos reportes activos para detectar un problema común.
     private function sonCoincidentes(
         $primero,
         $segundo
@@ -293,6 +298,7 @@ class ReportesController extends Controller
     | CONTAR VECINOS DISTINTOS
     |--------------------------------------------------------------------------
     */
+    // DEFENSA: Identifica vecinos distintos que reportaron incidencias coincidentes.
     private function obtenerUsuariosCoincidentes(
         $reporte,
         array $todosReportes
@@ -325,6 +331,7 @@ class ReportesController extends Controller
     | NIVEL DE COINCIDENCIAS
     |--------------------------------------------------------------------------
     */
+    // DEFENSA: Traduce la cantidad de coincidencias en una etiqueta de frecuencia.
     private function obtenerNivelCoincidencia(
         int $cantidad
     ): string {
@@ -355,6 +362,7 @@ class ReportesController extends Controller
     | para que la clasificación no cambie.
     |
     */
+    // DEFENSA: Construye los casos colectivos a partir de coincidencias entre reportes activos, conservando los identificadores originales.
     private function agruparCasos(
         array $todosReportes
     ): array {
@@ -482,6 +490,7 @@ class ReportesController extends Controller
      * Reutiliza exactamente la misma agrupación que Reportes y el cierre
      * colectivo. Cartas nunca debe inventar otro criterio de agrupación.
      */
+    // DEFENSA: Expone la agrupación calculada para reutilizarla en otros módulos.
     public function casosColectivosActivos(): array
     {
         return $this->agruparCasos($this->consultarReportes());
@@ -492,6 +501,7 @@ class ReportesController extends Controller
     | ACTUALIZAR ESTADO DE TODOS LOS REPORTES DE UN GRUPO
     |--------------------------------------------------------------------------
     */
+    // DEFENSA: Recalcula el caso y actualiza los estados de sus integrantes; registra avisos y envía push después de guardar.
     public function actualizarEstadoGrupo(
         Request $request,
         $id
@@ -621,6 +631,7 @@ class ReportesController extends Controller
     | Solo el administrador puede modificar este reporte. No altera
     | otros reportes coincidentes ni los casos agrupados.
     */
+    // DEFENSA: Cambia el estado de un reporte y registra la notificación correspondiente al propietario.
     public function actualizarEstadoIndividual(Request $request, $id)
     {
         if (!Session::has('idUsuario')) {
@@ -681,6 +692,7 @@ class ReportesController extends Controller
     | Comparte agrupación y notificaciones existentes.
     | La API Android conserva su comportamiento actual.
     */
+    // DEFENSA: Comprueba el reporte activo y prepara el formulario de cierre individual o colectivo.
     public function prepararSolucion(Request $request, $id)
     {
         if (!Session::has('idUsuario')) return redirect('/login');
@@ -707,6 +719,7 @@ class ReportesController extends Controller
         return view('seguimiento.cerrar', compact('tipo', 'reporte', 'reportes', 'ids'));
     }
 
+    // DEFENSA: Valida explicación y evidencia, guarda los archivos y vincula la solución a los reportes en una transacción.
     public function guardarSolucion(Request $request, $id)
     {
         if (!Session::has('idUsuario')) return redirect('/login');
@@ -795,6 +808,7 @@ class ReportesController extends Controller
             $tipo === 'grupo' ? 'Caso colectivo solucionado y documentado.' : 'Reporte solucionado y documentado.');
     }
 
+    // DEFENSA: Recibe el cierre enviado desde la API móvil, valida el acceso y guarda en el mismo sistema de soluciones de la Web.
     public function guardarSolucionDesdeApi(Request $request, $id)
     {
         // Reutiliza la conexión interna existente entre API y Laravel.
@@ -913,6 +927,7 @@ class ReportesController extends Controller
     | Se ejecuta dentro de la transacción que modifica el reporte.
     | No notifica cuando el estado ya era el mismo ni al volver a Pendiente.
     */
+    // DEFENSA: Crea una notificación interna cuando el estado cambia a En Proceso o Solucionado.
     private function registrarNotificacionEstado(
         $reporteAnterior,
         string $nuevoEstado
@@ -959,6 +974,7 @@ class ReportesController extends Controller
     | destinatarios desde las notificaciones ya guardadas.
     | Nunca se reenvían actualizaciones de estados a la API.
     */
+    // DEFENSA: Solicita a la API el envío push de notificaciones ya registradas; no vuelve a cambiar el estado.
     private function enviarPushNotificaciones(array $ids): void
     {
         $ids = array_values(array_unique(array_map('intval', $ids)));
@@ -1008,6 +1024,7 @@ class ReportesController extends Controller
      * Consulta de un reporte, sin editarlo ni modificar su estado.
      * Un vecino solamente puede consultar sus propios reportes.
      */
+    // DEFENSA: Obtiene el detalle del reporte y limita el acceso del vecino a sus propios registros.
     public function ver($id)
     {
         if (!Session::has('idUsuario')) {
@@ -1044,6 +1061,7 @@ class ReportesController extends Controller
         return view('reportes.ver', compact('reporte', 'solucionVecino'));
     }
 
+    // DEFENSA: Consulta un reporte autorizado y sus evidencias de solución para generar el PDF individual.
     public function pdf($id)
     {
         if (!Session::has('idUsuario')) {
@@ -1113,6 +1131,7 @@ class ReportesController extends Controller
     | PDF GENERAL
     |--------------------------------------------------------------------------
     */
+    // DEFENSA: Genera el listado PDF general para el administrador.
     public function pdfTodos()
     {
         if (!Session::has('idUsuario')) {
@@ -1153,6 +1172,7 @@ class ReportesController extends Controller
     | EDITAR REPORTE
     |--------------------------------------------------------------------------
     */
+    // DEFENSA: Carga el reporte seleccionado para la edición administrativa.
     public function editar($id)
     {
         if (Session::get('rol') !== 'Administrador') {
@@ -1181,6 +1201,7 @@ class ReportesController extends Controller
     | ACTUALIZAR REPORTE INDIVIDUAL
     |--------------------------------------------------------------------------
     */
+    // DEFENSA: Valida y persiste los cambios del reporte, incluida la fotografía cuando corresponde.
     public function actualizar(Request $request, $id)
     {
         if (Session::get('rol') !== 'Administrador') {
@@ -1281,6 +1302,7 @@ class ReportesController extends Controller
     | SUBIR IMAGEN DESDE ANDROID
     |--------------------------------------------------------------------------
     */
+    // DEFENSA: Valida la fotografía recibida antes de almacenarla.
     public function subirImagen(Request $request)
     {
         $request->validate([

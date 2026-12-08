@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Session;
 
 class InicioController extends Controller
 {
+    // DEFENSA: Recupera la información de inicio para el usuario autenticado.
     public function index()
     {
         if (!Session::has('idUsuario')) {

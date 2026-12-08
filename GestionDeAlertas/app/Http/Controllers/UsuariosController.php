@@ -14,6 +14,7 @@ class UsuariosController extends Controller
         return view('usuarios.usuarios');
     }
 
+    // DEFENSA: Consulta las cuentas para que el administrador pueda revisar solicitudes y usuarios activos.
     public function mostrarUsuarios()
     {
         if (!Session::has('idUsuario')) {
@@ -42,6 +43,7 @@ class UsuariosController extends Controller
         );
     }
 
+    // DEFENSA: Recupera los datos del usuario seleccionado para el formulario.
     public function editar($id)
     {
         if (!Session::has('idUsuario')) {
@@ -67,6 +69,7 @@ class UsuariosController extends Controller
         );
     }
 
+    // DEFENSA: Valida los cambios, comprueba correo único y exige mayoría de edad al aprobar una cuenta pendiente.
     public function actualizar(Request $request, $id)
     {
         if (!Session::has('idUsuario')) {
@@ -119,6 +122,7 @@ class UsuariosController extends Controller
     // ACTIVAR USUARIO
     // =====================================================
 
+    // DEFENSA: Aprueba una solicitud tras comprobar los permisos y la fecha de nacimiento.
     public function activar($id)
     {
         if (!Session::has('idUsuario')) {
@@ -150,6 +154,7 @@ class UsuariosController extends Controller
             );
     }
 
+    // DEFENSA: Comprueba una fecha real y la compara con el límite de 18 años en Bolivia.
     private function cumpleEdadMinima($fecha): bool
     {
         if (!$fecha || !preg_match('/^\d{4}-\d{2}-\d{2}$/D', (string)$fecha)) return false;
@@ -158,6 +163,7 @@ class UsuariosController extends Controller
             && $fecha <= now('America/La_Paz')->subYearsNoOverflow(18)->toDateString();
     }
 
+    // DEFENSA: Elimina una solicitud inactiva de vecino si no tiene reportes asociados.
     public function rechazar($id)
     {
         if (!Session::has('idUsuario')) return redirect('/login');
@@ -177,6 +183,7 @@ class UsuariosController extends Controller
             : redirect('/usuarios')->withErrors(['rechazo'=>'Solo se pueden rechazar solicitudes pendientes sin reportes asociados.']);
     }
 
+    // DEFENSA: Elimina el usuario seleccionado mediante su identificador.
     public function eliminar($id)
     {
         if (!Session::has('idUsuario')) {

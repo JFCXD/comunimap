@@ -12,6 +12,7 @@ use Illuminate\Validation\ValidationException;
  */
 class ImagenComunidadController extends Controller
 {
+    // DEFENSA: Comprueba que exista el volumen persistente de Railway para las fotografías.
     public static function directorio(): string
     {
         $montaje = (string) env('RAILWAY_VOLUME_MOUNT_PATH', '');
@@ -30,6 +31,7 @@ class ImagenComunidadController extends Controller
         return $directorio;
     }
 
+    // DEFENSA: Identifica el formato de imagen y guarda el archivo en el almacenamiento de Comunidad.
     public static function guardarArchivo(\Illuminate\Http\UploadedFile $archivo): string
     {
         $extension = match ($archivo->getMimeType()) {
@@ -46,6 +48,7 @@ class ImagenComunidadController extends Controller
         return 'comunidad/' . $nombre;
     }
 
+    // DEFENSA: Limita la eliminación a archivos con rutas válidas del directorio Comunidad.
     public static function eliminarArchivo(string $ruta): void
     {
         if (!preg_match('/^comunidad\/[a-f0-9]{40}\.(jpg|png|webp)$/D', $ruta)) {
@@ -57,6 +60,7 @@ class ImagenComunidadController extends Controller
         if (is_file($archivo)) @unlink($archivo);
     }
 
+    // DEFENSA: Sirve una fotografía vinculada a una publicación existente.
     public function mostrar(string $nombre)
     {
         if (!preg_match('/^[a-f0-9]{40}\.(jpg|png|webp)$/D', $nombre)) abort(404);
@@ -71,6 +75,7 @@ class ImagenComunidadController extends Controller
         ]);
     }
 
+    // DEFENSA: Valida la solicitud interna de la API antes de guardar la fotografía.
     public function subirDesdeApi(Request $request)
     {
         $secreto = (string) config('services.comunimap.image_upload_secret', '');

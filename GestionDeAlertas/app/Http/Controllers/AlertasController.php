@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Session;
 
 class AlertasController extends Controller
 {
+    // DEFENSA: Carga las categorías y prepara el formulario de alerta.
     public function index()
     {
         if (!Session::has('idUsuario')) {
@@ -22,6 +23,7 @@ class AlertasController extends Controller
         return view('alertas.alertas', compact('categorias'));
     }
 
+    // DEFENSA: Valida la sesión y los datos de la alerta antes de registrarla.
     public function guardar(Request $request)
     {
         // =====================================================

@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Session;
 class EstadisticasController extends Controller
 {
 
+    // DEFENSA: Reutiliza los datos filtrados del panel para generar el PDF estadístico.
     public function exportarPdf(Request $request)
     {
         // Reutilizar exactamente las consultas y validaciones del panel,
@@ -29,6 +30,7 @@ class EstadisticasController extends Controller
             ->stream('Estadisticas_ComuniMap_' . ($datos['periodo'] ?? 'mes') . '_' . Carbon::now()->format('Y-m-d') . '.pdf');
     }
 
+    // DEFENSA: Calcula indicadores, totales y distribuciones a partir de reportes y filtros del administrador.
     public function index(Request $request)
     {
         if (!Session::has('idUsuario')) {

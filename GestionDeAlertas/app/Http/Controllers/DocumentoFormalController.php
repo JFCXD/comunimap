@@ -12,6 +12,7 @@ use Illuminate\Validation\ValidationException;
 
 class DocumentoFormalController extends Controller
 {
+    // DEFENSA: Verifica el permiso administrativo para generar documentos.
     private function administrador(): void
     {
         if (!Session::has('idUsuario') || Session::get('rol') !== 'Administrador') {
@@ -19,6 +20,7 @@ class DocumentoFormalController extends Controller
         }
     }
 
+    // DEFENSA: Valida y normaliza los identificadores de reportes seleccionados.
     private function ids($ids): array
     {
         if (!is_array($ids) || count($ids) === 0 || count($ids) > 30) {
@@ -42,6 +44,7 @@ class DocumentoFormalController extends Controller
         return $unicos;
     }
 
+    // DEFENSA: Consulta los reportes que fundamentan la carta institucional.
     private function reportes(array $ids)
     {
         $reportes = DB::table('reportes as r')
@@ -62,6 +65,7 @@ class DocumentoFormalController extends Controller
         return $reportes;
     }
 
+    // DEFENSA: Prepara los antecedentes y datos iniciales para redactar una carta.
     public function preparar(Request $request)
     {
         $this->administrador();
@@ -91,6 +95,7 @@ class DocumentoFormalController extends Controller
     /**
      * Solo crea una propuesta editable. No guarda cartas ni modifica reportes.
      */
+    // DEFENSA: Valida la información del formulario para construir el borrador institucional.
     public function generarBorrador(Request $request)
     {
         $this->administrador();
@@ -262,6 +267,7 @@ class DocumentoFormalController extends Controller
      * Formato limitado para el cuerpo de las cartas.
      * Nunca aceptar HTML arbitrario de un navegador, aunque sea administrador.
      */
+    // DEFENSA: Filtra el HTML del editor antes de reutilizarlo en documentos.
     public function formatoSeguroCarta(?string $html): ?string
     {
         if ($html === null || trim($html) === '' || strlen($html) > 30000) return null;
@@ -322,6 +328,7 @@ class DocumentoFormalController extends Controller
      * Página de edición de carta; no genera ni transmite un PDF hasta descargar.
      * Conserva los campos del formulario y valida los reportes seleccionados.
      */
+    // DEFENSA: Prepara los datos de la carta para la pantalla de edición.
     public function editor(Request $request)
     {
         $this->administrador();
@@ -380,6 +387,7 @@ class DocumentoFormalController extends Controller
         return view('documentos.editor', compact('datos'));
     }
 
+    // DEFENSA: Valida los datos y genera el PDF institucional con emblemas y evidencias.
     public function descargar(Request $request)
     {
         $this->administrador();

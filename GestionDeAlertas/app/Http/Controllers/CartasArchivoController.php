@@ -9,6 +9,7 @@ use Illuminate\Validation\ValidationException;
 
 class CartasArchivoController extends Controller
 {
+    // DEFENSA: Comprueba que el usuario tenga permiso administrativo.
     private function administrador(): void
     {
         if (!Session::has('idUsuario') || Session::get('rol') !== 'Administrador') {
@@ -16,6 +17,7 @@ class CartasArchivoController extends Controller
         }
     }
 
+    // DEFENSA: Valida los identificadores de los reportes vinculados.
     private function reportesValidos($ids): array
     {
         if (!is_array($ids) || count($ids) < 1 || count($ids) > 30) {
@@ -35,6 +37,7 @@ class CartasArchivoController extends Controller
         return $resultado;
     }
 
+    // DEFENSA: Guarda los datos de trabajo de la carta para continuar su edición.
     public function guardarBorrador(Request $request)
     {
         $this->administrador();
@@ -117,6 +120,7 @@ class CartasArchivoController extends Controller
             ->with('success', 'Borrador guardado. Puedes continuar editándolo cuando quieras.');
     }
 
+    // DEFENSA: Recupera un borrador existente para editarlo.
     public function editar(int $id)
     {
         $this->administrador();
@@ -130,6 +134,7 @@ class CartasArchivoController extends Controller
         return view('documentos.editor', compact('datos', 'documentoId'));
     }
 
+    // DEFENSA: Devuelve el PDF almacenado de una carta emitida.
     public function pdf(int $id)
     {
         $this->administrador();
@@ -145,6 +150,7 @@ class CartasArchivoController extends Controller
         ]);
     }
 
+    // DEFENSA: Elimina únicamente documentos que aún están en estado Borrador.
     public function eliminarBorrador(int $id)
     {
         $this->administrador();

@@ -9,11 +9,13 @@ use Illuminate\Support\Facades\Http;
 
 class LoginController extends Controller
 {
+    // DEFENSA: Muestra el formulario de ingreso.
     public function index()
     {
         return view('login.login');
     }
 
+    // DEFENSA: Valida credenciales, consulta la cuenta y establece la sesión web. La sesión identifica al usuario en las siguientes peticiones.
     public function ingresar(Request $request)
     {
         // Validar credenciales antes de invocar reCAPTCHA y consultar MySQL.
@@ -119,6 +121,7 @@ class LoginController extends Controller
         return redirect('/inicio');
     }
 
+    // DEFENSA: Elimina los datos de sesión para cerrar el acceso.
     public function salir()
     {
         Session::flush();

@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Session;
  */
 class ModulosSeguimientoController extends Controller
 {
+    // DEFENSA: Restringe los módulos de seguimiento al administrador autenticado.
     private function soloAdministrador()
     {
         if (!Session::has('idUsuario')) {
@@ -23,6 +24,7 @@ class ModulosSeguimientoController extends Controller
         return null;
     }
 
+    // DEFENSA: Construye la consulta de reportes con filtros y limita los resultados.
     private function listado(Request $request, bool $solucionados)
     {
         $filtros = $request->validate([
@@ -71,6 +73,7 @@ class ModulosSeguimientoController extends Controller
      * Casos cerrados: miembros persistidos por el cierre documentado.
      * Así una carta posterior al cierre sigue abarcando a todos.
      */
+    // DEFENSA: Combina casos activos calculados y colectivos cerrados con integrantes persistidos.
     private function gruposParaCartas(): array
     {
         $grupos = app(ReportesController::class)->casosColectivosActivos();
@@ -111,6 +114,7 @@ class ModulosSeguimientoController extends Controller
         return $grupos;
     }
 
+    // DEFENSA: Prepara los reportes y documentos para el módulo de cartas.
     public function cartas(Request $request)
     {
         if ($respuesta = $this->soloAdministrador()) return $respuesta;
@@ -143,6 +147,7 @@ class ModulosSeguimientoController extends Controller
         return view('seguimiento.cartas', $data);
     }
 
+    // DEFENSA: Selecciona los integrantes del caso para preparar una sola carta.
     public function prepararCartaColectiva(int $id)
     {
         if ($respuesta = $this->soloAdministrador()) return $respuesta;
@@ -158,6 +163,7 @@ class ModulosSeguimientoController extends Controller
         return redirect()->route('documentos.preparar', ['reportes'=>$grupo['idsReportes']]);
     }
 
+    // DEFENSA: Relaciona reportes cerrados con sus soluciones y cartas; muestra una fila por solución compartida.
     public function solucionados(Request $request)
     {
         if ($respuesta = $this->soloAdministrador()) return $respuesta;
